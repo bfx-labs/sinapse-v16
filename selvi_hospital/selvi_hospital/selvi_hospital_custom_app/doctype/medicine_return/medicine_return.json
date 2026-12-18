@@ -72,6 +72,12 @@
    "reqd": 1
   },
   {
+   "fieldname": "available_stock",
+   "label": "Available Stock (Selected Medicine)",
+   "fieldtype": "Float",
+   "read_only": 1
+  },
+  {
    "fieldname": "items_section",
    "label": "Returned Medicines",
    "fieldtype": "Section Break"

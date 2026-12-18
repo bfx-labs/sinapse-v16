@@ -1,4 +1,16 @@
 frappe.ui.form.on("IP Bill Summary", {
+    setup(frm) {
+        frm.set_query("item_code", "items", () => ({
+            filters: {
+                is_stock_item: 0,
+                disabled: 0,
+                item_group: ["in", ["Charges", "Services"]]
+            }
+        }));
+    },
+    async onload(frm) {
+        await ensure_ip_default_items(frm);
+    },
     refresh(frm) {
 
         // Keep the import action available on draft and unsaved summaries.
@@ -16,13 +28,13 @@ frappe.ui.form.on("IP Bill Summary", {
                 }
             );
         }
+        frm.remove_custom_button(__("Create Consolidated Sales Invoice"));
         if (
             frm.doc.docstatus === 1 &&
             !frm.doc.consolidated_sales_invoice
         ) {
-            frm.remove_custom_button(__("Create Consolidated Sales Invoice"));
             frm.page.clear_primary_action();
-            frm.page.set_primary_action(
+            frm.add_custom_button(
                 __("Create Consolidated Sales Invoice"),
                 async () => {
                     frappe.confirm(
@@ -47,124 +59,34 @@ frappe.ui.form.on("IP Bill Summary", {
                     );
                 }
             );
-        } else {
-            frm.remove_custom_button(__("Create Consolidated Sales Invoice"));
-
-            // Restore Submit action for saved draft documents.
-            if (frm.doc.docstatus === 0 && !frm.is_new()) {
-                frm.page.set_primary_action(
-                    __("Submit"),
-                    () => frm.save("Submit")
-                );
-            } else if (frm.doc.docstatus === 1) {
-                frm.page.clear_primary_action();
-            }
-        }
-
-
-        // Restore the existing Submit button for saved draft documents.
-        if (
-            frm.doc.docstatus === 0 &&
-            !frm.is_new() &&
-            frm.perm?.[0]?.submit
-        ) {
-            const showSubmit = () => {
-                frm.page.wrapper
-                    .find("button.primary-action")
-                    .filter(function () {
-                        return this.textContent.trim() === __("Submit");
-                    })
-                    .removeClass("hide")
-                    .show();
-            };
-
-            showSubmit();
-            setTimeout(showSubmit, 100);
-        }
-
-        // Ensure the consolidation action is visible after submission.
-        if (
-            frm.doc.docstatus === 1 &&
-            !frm.doc.consolidated_sales_invoice
-        ) {
-            frm.page.wrapper
-                .find("button.primary-action")
-                .filter(function () {
-                    return this.textContent.trim() ===
-                        __("Create Consolidated Sales Invoice");
-                })
-                .removeClass("hide")
-                .show();
-        }
-
-        // Related record navigation links
-        const relatedLinks = [
-            ["Sales Invoice", "Sales Invoice", frm.doc.consolidated_sales_invoice],
-            ["Inpatient Record", "Inpatient Record", frm.doc.inpatient_record],
-            ["Patient", "Patient", frm.doc.patient]
-        ];
-
-        const htmlField = frm.fields_dict.related_record_links;
-        if (htmlField) {
-            const html = relatedLinks
-                .filter(([label, doctype, name]) => Boolean(name))
-                .map(([label, doctype, name]) => {
-                    const route = `/app/${frappe.router.slug(doctype)}/${encodeURIComponent(name)}`;
-                    return `<div class="mb-2"><a href="${route}">${frappe.utils.escape_html(label)}: ${frappe.utils.escape_html(name)}</a></div>`;
-                }).join("");
-
-            htmlField.$wrapper.html(
-                `<div class="small text-muted mb-2">Related Records</div>${html || __("No related records linked.")}`
+        } else if (frm.doc.docstatus === 0 && !frm.is_new()) {
+            frm.page.set_primary_action(
+                __("Submit"),
+                () => frm.save("Submit")
             );
+        } else if (frm.doc.docstatus === 1) {
+            frm.page.clear_primary_action();
         }
 
+        // Keep Connections showing Sales Invoice alone
+        const renderSalesInvoiceConnectionOnly = () => {
+            if (frm.doctype !== "IP Bill Summary" || !frm.dashboard || frm.is_new()) return;
+            const $wrap = frm.dashboard.wrapper;
+            if (!$wrap || !$wrap.length) return;
 
-        console.log("[IP Connections] refresh handler reached", frm.doc.name);
-        // Add Connections dashboard section after Frappe dashboard refresh.
-        setTimeout(() => {
-            console.log("[IP Connections] dashboard check", {
-                exists: !!frm.dashboard,
-                isNew: frm.is_new(),
-                addSection: typeof frm.dashboard?.add_section
-            });
+            $wrap.find('.document-link[data-doctype!="Sales Invoice"]').remove();
+            const $siLink = $wrap.find('.document-link[data-doctype="Sales Invoice"]');
+            if ($siLink.length) {
+                $wrap.show();
+                $wrap.find(".form-links").show();
+            } else {
+                $wrap.hide();
+            }
+        };
 
-            if (!frm.dashboard || frm.is_new()) return;
-
-            const connections = [
-                {
-                    label: __("Sales Invoice"),
-                    doctype: "Sales Invoice",
-                    name: frm.doc.consolidated_sales_invoice
-                },
-                {
-                    label: __("Inpatient Record"),
-                    doctype: "Inpatient Record",
-                    name: frm.doc.inpatient_record
-                },
-                {
-                    label: __("Patient"),
-                    doctype: "Patient",
-                    name: frm.doc.patient
-                }
-            ].filter(item => item.name);
-
-            const html = connections.length
-                ? connections.map(item => {
-                    const route = `/app/${frappe.router.slug(item.doctype)}/${encodeURIComponent(item.name)}`;
-                    return `
-                        <div class="mb-3">
-                            <a href="${route}">
-                                <span class="text-muted">${frappe.utils.escape_html(item.label)}</span>
-                                <br>
-                                <strong>${frappe.utils.escape_html(item.name)}</strong>
-                            </a>
-                        </div>
-                    `;
-                }).join("")
-                : `<div class="text-muted">${__("No connected documents.")}</div>`;
-
-            frm.dashboard.add_section(html, __("Connections"), "custom");
-        }, 0);
+        renderSalesInvoiceConnectionOnly();
+        setTimeout(renderSalesInvoiceConnectionOnly, 200);
+        setTimeout(renderSalesInvoiceConnectionOnly, 600);
 
         console.log("[IP Bill Summary] refresh executed", frm.doc.name);
 
@@ -176,28 +98,25 @@ frappe.ui.form.on("IP Bill Summary", {
             }
         });
 
+        frm.remove_custom_button(__("Open Sales Invoice"), __("Billing"));
+        frm.remove_custom_button(__("Sales Invoice"));
         if (frm.doc.name && frm.doc.consolidated_sales_invoice) {
             frm.add_custom_button(
-                __("Open Sales Invoice"),
+                __("Sales Invoice"),
                 () => frappe.set_route(
                     "Form",
                     "Sales Invoice",
                     frm.doc.consolidated_sales_invoice
-                ),
-                __("Billing")
+                )
             );
         }
 
-        // Never auto-populate fields on submitted summaries.
-        // frm.set_value() can otherwise mark them as unsaved.
-        if (
-            frm.doc.docstatus === 0 &&
-            frm.doc.__islocal &&
-            frm.doc.inpatient_record &&
-            !frm.__ip_summary_loaded &&
-            !frm.__ip_summary_loading
-        ) {
-            load_ip_bill_summary(frm);
+        if (frm.doc.docstatus === 0 && frm.doc.__islocal) {
+            if (frm.doc.inpatient_record && !frm.__ip_summary_loaded && !frm.__ip_summary_loading) {
+                load_ip_bill_summary(frm);
+            } else if (!frm.doc.inpatient_record && (!frm.doc.items || frm.doc.items.length === 0) && !frm.__ip_items_populating) {
+                ensure_ip_default_items(frm);
+            }
         }
     },
 
@@ -221,6 +140,10 @@ frappe.ui.form.on("IP Bill Summary", {
         calculate_final_payable_amount(frm);
     },
 
+    custom_advance_paid(frm) {
+        calculate_final_payable_amount(frm);
+    },
+
     grand_total(frm) {
         if (frm.__ip_bill_calculating) return;
         calculate_final_payable_amount(frm);
@@ -236,8 +159,9 @@ async function calculate_final_payable_amount(frm) {
         const totalCharges = Math.max(0, flt(frm.doc.total_charges));
         const discount = Math.max(0, flt(frm.doc.discount));
         const grandTotal = Math.max(0, totalCharges - discount);
+        const advancePaid = Math.max(0, flt(frm.doc.custom_advance_paid));
         const amountPaid = Math.max(0, flt(frm.doc.amount_paid));
-        const balanceDue = Math.max(0, grandTotal - amountPaid);
+        const balanceDue = Math.max(0, grandTotal - advancePaid - amountPaid);
 
         // Update the draft's in-memory values immediately.
         frm.doc.grand_total = grandTotal;
@@ -326,45 +250,49 @@ async function load_ip_bill_summary(frm) {
         await frm.set_value("inpatient_record", data.inpatient_record || "");
         // Preserve the bill date; do not overwrite it from the API response.
         await frm.set_value("room_no", data.room_no || "");
+        await sync_ip_bill_summary_practitioner(frm);
 
         if (!isCurrentRequest()) return;
 
         // Source Sales Invoices table was removed from IP Bill Summary.
 
-        await frm.set_value(
-            "room_charges",
-            flt(data.room_charges)
-        );
-        await frm.set_value(
-            "medicines_consumables",
-            flt(data.medicines_consumables)
-        );
-        // GST is intentionally excluded from Grand Total for now.
+        const roomCharges = flt(data.room_charges);
+        const medCharges = 0;
+
+        await frm.set_value("room_charges", roomCharges);
+        await frm.set_value("medicines_consumables", medCharges);
+        await frm.set_value("custom_advance_paid", flt(data.custom_advance_paid));
         await frm.set_value("amount_paid", flt(data.amount_paid));
         await frm.set_value("balance_due", flt(data.balance_due));
 
         if (!isCurrentRequest()) return;
 
-        const chargeFields = [
-            "theatre_charges",
-            "sicu_charges",
-            "surgeon_charge",
-            "anaesthesia_charge",
-            "assisting_charges",
-            "implant_charges",
-            "c_arm_charges",
-            "room_charges",
-            "consultant_doctor_charges",
-            "medicines_consumables"
-        ];
+        // Populate or update Charges (items) table directly from data.items (no second RPC call)
+        const hasValidItems = (frm.doc.items || []).some(r => Boolean(r.item_code));
+        if (!hasValidItems && Array.isArray(data.items)) {
+            frm.clear_table("items");
+            data.items.forEach((row) => {
+                const d = frm.add_child("items");
+                Object.assign(d, row);
+            });
+        } else {
+            (frm.doc.items || []).forEach((row) => {
+                if (row.item_code === "IP-ROOM-CHG") {
+                    row.quantity = flt(row.quantity) || 1;
+                    row.rate = roomCharges;
+                    row.amount = flt(row.quantity) * roomCharges;
+                } else if (row.item_code === "IP-MED-CONS") {
+                    row.quantity = flt(row.quantity) || 1;
+                    row.rate = medCharges;
+                    row.amount = flt(row.quantity) * medCharges;
+                }
+            });
+        }
 
-        const totalCharges = chargeFields.reduce(
-            (total, field) => total + flt(frm.doc[field]),
-            0
-        );
-
-        await frm.set_value("total_charges", totalCharges);
-        await calculate_final_payable_amount(frm);
+        frm.refresh_field("items");
+    sync_ip_item_rate_readonly(frm);
+    if (frm.fields_dict.items && frm.fields_dict.items.grid) { frm.fields_dict.items.grid.refresh(); }
+        await recalc_ip_items_total(frm);
 
         frm.refresh_fields();
         frm.__ip_summary_loaded = true;
@@ -537,7 +465,29 @@ window.open_source_invoice_dialog = function(frm) {
                                 }
 
                                 dialog.hide();
-                                frm.reload_doc().then(() => {
+                                frm.reload_doc().then(async () => {
+                                    const roomAmt = flt(frm.doc.room_charges);
+                                    const medAmt = 0;
+                                    let changed = false;
+                                    (frm.doc.items || []).forEach((row) => {
+                                        if (row.item_code === "IP-ROOM-CHG" && flt(row.rate) !== roomAmt) {
+                                            row.quantity = flt(row.quantity) || 1;
+                                            row.rate = roomAmt;
+                                            row.amount = flt(row.quantity) * roomAmt;
+                                            changed = true;
+                                        } else if (row.item_code === "IP-MED-CONS" && flt(row.rate) !== medAmt) {
+                                            row.quantity = flt(row.quantity) || 1;
+                                            row.rate = medAmt;
+                                            row.amount = flt(row.quantity) * medAmt;
+                                            changed = true;
+                                        }
+                                    });
+                                    if (changed) {
+                                        frm.refresh_field("items");
+        if (frm.fields_dict.items && frm.fields_dict.items.grid) { frm.fields_dict.items.grid.refresh(); }
+                                        await recalc_ip_items_total(frm);
+                                        await frm.save();
+                                    }
                                     frappe.show_alert({
                                         message: __("{0} source invoice(s) imported successfully.", [
                                             importedCount
@@ -594,4 +544,144 @@ window.open_source_invoice_dialog = function(frm) {
             dialog.show();
         }
     });
+}
+
+
+function is_locked_ip_charge_item(item_code) {
+    return ["IP-ROOM-CHG"].includes((item_code || "").trim());
+}
+
+function sync_ip_item_rate_readonly(frm) {
+    if (!frm || frm.doctype !== "IP Bill Summary") return;
+    const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
+    if (!grid) return;
+
+    const rows = frm.doc.items || [];
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const locked = is_locked_ip_charge_item(row.item_code);
+        const grid_row = grid.grid_rows_by_docname && grid.grid_rows_by_docname[row.name];
+        if (grid_row && grid_row.docfields) {
+            for (let j = 0; j < grid_row.docfields.length; j++) {
+                const df = grid_row.docfields[j];
+                if (df.fieldname === "rate") {
+                    df.read_only = locked ? 1 : 0;
+                }
+            }
+        }
+        if (grid_row && grid_row.columns && grid_row.columns.rate) {
+            grid_row.toggle_editable("rate", !locked);
+        }
+    }
+}
+
+function recalc_ip_items_total(frm) {
+    if (frm.doc.docstatus !== 0) return;
+    let total = 0;
+    (frm.doc.items || []).forEach((row) => {
+        const qty = flt(row.quantity) || 1;
+        row.quantity = qty;
+        row.amount = qty * flt(row.rate);
+        total += flt(row.amount);
+    });
+    frm.refresh_field("items");
+        if (frm.fields_dict.items && frm.fields_dict.items.grid) { frm.fields_dict.items.grid.refresh(); }
+    if (flt(frm.doc.total_charges) !== total) {
+        frm.set_value("total_charges", total);
+    } else {
+        calculate_final_payable_amount(frm);
+    }
+}
+
+frappe.ui.form.on("Inpatient Record Item", {
+    item_code(frm, cdt, cdn) {
+        if (frm.doctype !== "IP Bill Summary") return;
+        const row = locals[cdt][cdn];
+        if (!row) return;
+        if (!row.quantity) row.quantity = 1;
+        row.amount = flt(row.quantity) * flt(row.rate);
+        recalc_ip_items_total(frm);
+    },
+    quantity(frm, cdt, cdn) {
+        if (frm.doctype !== "IP Bill Summary") return;
+        const row = locals[cdt][cdn];
+        if (!row) return;
+        row.amount = flt(row.quantity) * flt(row.rate);
+        recalc_ip_items_total(frm);
+    },
+    rate(frm, cdt, cdn) {
+        if (frm.doctype !== "IP Bill Summary") return;
+        const row = locals[cdt][cdn];
+        if (!row) return;
+        if (is_locked_ip_charge_item(row.item_code)) {
+            sync_ip_item_rate_readonly(frm);
+            frappe.show_alert({
+                message: __("Rate for {0} is locked in IP Bill Summary.", [row.item_code]),
+                indicator: "orange"
+            });
+            recalc_ip_items_total(frm);
+            return;
+        }
+        row.amount = (flt(row.quantity) || 1) * flt(row.rate);
+        recalc_ip_items_total(frm);
+    },
+    items_remove(frm) {
+        if (frm.doctype !== "IP Bill Summary") return;
+        recalc_ip_items_total(frm);
+    }
+});
+
+
+async function ensure_ip_default_items(frm) {
+    if (frm.doc.docstatus !== 0 || frm.__ip_items_populating) return;
+    if (frm.doc.items && frm.doc.items.length > 0) return;
+    frm.__ip_items_populating = true;
+    try {
+        const r = await frappe.call({
+            method: "selvi_hospital.ip_bill_summary.get_default_ip_charge_items",
+            args: {
+                inpatient_record: frm.doc.inpatient_record || null,
+                room_charges: frm.doc.inpatient_record ? null : 0,
+                medicines_consumables: frm.doc.inpatient_record ? null : 0
+            }
+        });
+        if (!frm.doc.items || frm.doc.items.length === 0) {
+            (r.message || []).forEach((row) => {
+                const d = frm.add_child("items");
+                Object.assign(d, row);
+            });
+            frm.refresh_field("items");
+        if (frm.fields_dict.items && frm.fields_dict.items.grid) { frm.fields_dict.items.grid.refresh(); }
+            recalc_ip_items_total(frm);
+        }
+    } finally {
+        frm.__ip_items_populating = false;
+    }
+}
+
+async function sync_ip_bill_summary_practitioner(frm) {
+    if (!frm || !frm.doc || !frm.doc.inpatient_record) return;
+    try {
+        const ip = await frappe.db.get_value(
+            "Inpatient Record",
+            frm.doc.inpatient_record,
+            ["primary_practitioner", "referring_practitioner", "admission_encounter"]
+        );
+        const ipData = ip?.message || {};
+        let pracId = ipData.primary_practitioner || ipData.referring_practitioner || "";
+        if (!pracId && ipData.admission_encounter) {
+            const enc = await frappe.db.get_value("Patient Encounter", ipData.admission_encounter, "practitioner");
+            pracId = enc?.message?.practitioner || "";
+        }
+        let pracName = "";
+        if (pracId) {
+            const hp = await frappe.db.get_value("Healthcare Practitioner", pracId, "practitioner_name");
+            pracName = hp?.message?.practitioner_name || pracId;
+        }
+        if (frm.doc.custom_practitioner_name !== pracName) {
+            await frm.set_value("custom_practitioner_name", pracName);
+        }
+    } catch (e) {
+        console.error("Failed to sync practitioner name on IP Bill Summary:", e);
+    }
 }

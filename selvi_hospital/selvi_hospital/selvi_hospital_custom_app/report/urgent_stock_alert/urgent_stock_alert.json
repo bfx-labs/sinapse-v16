@@ -1,0 +1,18 @@
+{
+  "add_total_row": 0,
+  "doctype": "Report",
+  "is_standard": "Yes",
+  "module": "Selvi Hospital Custom App",
+  "name": "Urgent Stock Alert",
+  "ref_doctype": "Item",
+  "report_name": "Urgent Stock Alert",
+  "report_type": "Script Report",
+  "roles": [
+    {
+      "role": "Administrator"
+    },
+    {
+      "role": "Super Admin"
+    }
+  ]
+}

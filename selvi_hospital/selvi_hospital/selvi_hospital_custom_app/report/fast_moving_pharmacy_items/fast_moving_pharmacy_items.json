@@ -1,0 +1,18 @@
+{
+  "add_total_row": 1,
+  "doctype": "Report",
+  "is_standard": "Yes",
+  "module": "Selvi Hospital Custom App",
+  "name": "Fast Moving Pharmacy Items",
+  "ref_doctype": "Sales Invoice",
+  "report_name": "Fast Moving Pharmacy Items",
+  "report_type": "Script Report",
+  "roles": [
+    {
+      "role": "Administrator"
+    },
+    {
+      "role": "Super Admin"
+    }
+  ]
+}

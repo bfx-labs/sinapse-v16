@@ -1,0 +1,14 @@
+.awesomplete ul li p {
+    white-space: normal !important;
+    line-height: 1.5 !important;
+}
+
+.awesomplete ul li p span.small {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    white-space: normal !important;
+    font-size: 11px !important;
+    line-height: 1.5 !important;
+    margin-top: 3px !important;
+}

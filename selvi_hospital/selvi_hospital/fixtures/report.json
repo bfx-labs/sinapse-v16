@@ -1,0 +1,1505 @@
+[
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": null,
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 1,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 1,
+    "options": null,
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": "{}",
+  "letter_head": null,
+  "modified": "2026-09-12 12:46:37.493622",
+  "module": "Healthcare",
+  "name": "Patient  Registration",
+  "prepared_report": 0,
+  "query": "SELECT\r\n    CONCAT('<a href=\"/app/patient/', name, '\">', name, '</a>') AS ID,\r\n    creation AS \"Registration Date\",\r\n    patient_name AS Name,\r\n    status AS Status,\r\n    mobile AS Mobile,\r\n\r\n    CONCAT_WS(', ',\r\n        NULLIF(custom_address, ''),\r\n        NULLIF(custom_city, ''),\r\n        NULLIF(custom_district, ''),\r\n        NULLIF(custom_state, '')\r\n    ) AS Location,\r\n\r\n    owner AS CreatedBy\r\n\r\nFROM\r\n    `tabPatient`\r\n\r\nWHERE\r\n    status = 'Active'\r\n    AND DATE(creation) BETWEEN %(from_date)s AND %(to_date)s",
+  "ref_doctype": "Patient",
+  "reference_report": null,
+  "report_name": "Patient  Registration",
+  "report_script": "{\r\n    \"filters\": [\r\n        {\r\n            \"fieldname\": \"from_date\",\r\n            \"label\": \"From Date\",\r\n            \"fieldtype\": \"Date\",\r\n            \"default\": \"2026-01-01\"\r\n        },\r\n        {\r\n            \"fieldname\": \"to_date\",\r\n            \"label\": \"To Date\",\r\n            \"fieldtype\": \"Date\",\r\n            \"default\": \"2026-12-31\"\r\n        }\r\n    ]\r\n}",
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Nursing User"
+   },
+   {
+    "role": "Laboratory User"
+   },
+   {
+    "role": "System Manager"
+   },
+   {
+    "role": "Physician"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 1,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": null,
+    "fieldname": "practitioner",
+    "fieldtype": "Link",
+    "label": "Doctor",
+    "mandatory": 1,
+    "options": "Healthcare Practitioner",
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 1,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 1,
+    "options": null,
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-04-29 12:21:36.741848",
+  "module": "Healthcare",
+  "name": "Doctor Wise Service Breakup Report",
+  "prepared_report": 0,
+  "query": "SELECT\r\n    CONCAT('<a href=\"/app/sales-invoice/', si.`name`, '\">', si.`name`, '</a>') AS `Bill No`,\r\n    u.full_name AS `User`,\r\n    hp.practitioner_name AS `Doctor`,\r\n    si.`posting_date` AS `Bill Date`,\r\n    si.`posting_time` AS \"Time:Time:100\",\r\n    si.`patient` AS `UHID`,\r\n    si.`patient_name` AS `Patient Name`,\r\n    si.`rounded_total` AS `Total`,\r\n    si.`status` AS `Status`\r\nFROM\r\n    `tabSales Invoice` si\r\nJOIN\r\n    `tabUser` u\r\nON\r\n    u.name = si.modified_by\r\nJOIN\r\n    `tabHealthcare Practitioner` hp\r\nON\r\n    hp.name = si.ref_practitioner\r\nWHERE \r\n    (si.custom_inpatient_record IS NULL \r\n    OR si.custom_inpatient_record = '')\r\nAND \r\n    si.status = 'Paid'\r\nAND\r\n    si.posting_date BETWEEN %(from_date)s AND %(to_date)s\r\nAND\r\n    si.ref_practitioner = %(practitioner)s\r\nORDER BY\r\n    si.`posting_date`;",
+  "ref_doctype": "Sales Invoice",
+  "reference_report": null,
+  "report_name": "Doctor Wise Service Breakup Report",
+  "report_script": "filters = [\r\n    {\r\n        \"fieldname\": \"practitioner\",\r\n        \"label\": __(\"Doctor Name\"),\r\n        \"fieldtype\": \"Link\",\r\n        \"option\" \"Healthcare Practitioner\",\r\n        \"reqd\": 1\r\n    }\r\n    {\r\n        \"fieldname\": \"from_date\",\r\n        \"label\": __(\"From Date\"),\r\n        \"fieldtype\": \"Date\",\r\n        \"reqd\": 1\r\n    },\r\n    {\r\n        \"fieldname\": \"to_date\",\r\n        \"label\": __(\"To Date\"),\r\n        \"fieldtype\": \"Date\",\r\n        \"reqd\": 1\r\n    }\r\n]",
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 1,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": null,
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 1,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 1,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "item_group",
+    "fieldtype": "Link",
+    "label": "Item Group",
+    "mandatory": 1,
+    "options": "Item",
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "item_code",
+    "fieldtype": "Link",
+    "label": "Item Name",
+    "mandatory": 0,
+    "options": "item",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-05-07 12:59:11.768055",
+  "module": "Accounts",
+  "name": "Service Item Details Report",
+  "prepared_report": 0,
+  "query": "SELECT\r\n    si.name AS \"Sales Invoice ID:Link/Sales Invoice:150\",\r\n    si.patient AS \"UHID:Data:100\",\r\n    si.patient_name AS \"Patient Name:100\",\r\n    sii.amount AS \"Amount:Currency:100\"\r\nFROM\r\n    `tabSales Invoice` AS si\r\nINNER JOIN\r\n    `tabSales Invoice Item` AS sii\r\nON\r\n    si.name = sii.parent\r\nWHERE\r\n    si.posting_date BETWEEN %(from_date)s AND %(to_date)s\r\n    AND (\r\n    CASE \r\n      WHEN %(item_code)s IS NULL OR %(item_code)s = 'All' THEN 1\r\n      ELSE CASE \r\n        WHEN sii.item_code = %(item_code)s THEN 1\r\n        ELSE 0\r\n      END\r\n    END = 1\r\n  )\r\n  AND si.status = \"Paid\"\r\nORDER BY\r\n    sii.item_code\r\n",
+  "ref_doctype": "Sales Invoice",
+  "reference_report": null,
+  "report_name": "Service Item Details Report",
+  "report_script": "{\r\n    \"filters\": [\r\n        {\r\n            \"fieldname\": \"from_date\",\r\n            \"label\": \"From Date\",\r\n            \"fieldtype\": \"Date\",\r\n            \"reqd\": 1\r\n        },\r\n        {\r\n            \"fieldname\": \"to_date\",\r\n            \"label\": \"To Date\",\r\n            \"fieldtype\": \"Date\",\r\n            \"reqd\": 1\r\n        },\r\n        {\r\n            \"fieldname\": \"item_code\",\r\n            \"label\": \"Item Name\",\r\n            \"fieldtype\": \"Link\",\r\n            \"option\": \"Item\",\r\n            \"reqd\": 1\r\n        }\r\n    ]\r\n}",
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Front Office"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 1,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": null,
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 1,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 1,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "item_name",
+    "fieldtype": "Link",
+    "label": "Service Name",
+    "mandatory": 1,
+    "options": "Item",
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "item_group_name",
+    "fieldtype": "Link",
+    "label": "Item Group",
+    "mandatory": 1,
+    "options": "Item Group",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-05-07 17:32:16.964482",
+  "module": "Accounts",
+  "name": "Radiology Test Report",
+  "prepared_report": 0,
+  "query": "SELECT\r\n    si.name AS \"Bill No:Link/Sales Invoice:150\",\r\n    si.posting_date AS \"Bill Date:Date:100\",\r\n    si.posting_time AS \"Time:Time:100\",\r\n    si.patient AS \"UHID:Data:100\",\r\n    si.patient_name AS \"Patient Name:100\",\r\n    sii.item_name AS \"Item Name:Data:100\",\r\n    sii.amount AS \"Amount:Currency:100\"\r\nFROM\r\n    `tabSales Invoice` AS si\r\nINNER JOIN\r\n    `tabSales Invoice Item` AS sii\r\nON\r\n    si.name = sii.parent\r\nINNER JOIN\r\n    `tabItem` AS i\r\nON\r\n    sii.item_code = i.item_code\r\nINNER JOIN\r\n    `tabItem Group` AS ig\r\nON\r\n    i.item_group = ig.name\r\nWHERE\r\n    si.posting_date BETWEEN %(from_date)s AND %(to_date)s\r\n    AND (\r\n    CASE \r\n      WHEN %(item_name)s IS NULL OR %(item_name)s = 'All' THEN 1\r\n      ELSE CASE \r\n        WHEN sii.item_name = %(item_name)s THEN 1\r\n        ELSE 0\r\n      END\r\n    END = 1\r\n  )\r\n  AND ig.item_group_name = 'Investigation'  -- Adjust the condition based on your data.\r\nORDER BY\r\n    sii.item_name;\r\n",
+  "ref_doctype": "Sales Invoice",
+  "reference_report": null,
+  "report_name": "Radiology Test Report",
+  "report_script": "{\r\n    \"filters\": [\r\n        {\r\n            \"fieldname\": \"from_date\",\r\n            \"label\": \"From Date\",\r\n            \"fieldtype\": \"Date\",\r\n            \"reqd\": 1\r\n        },\r\n        {\r\n            \"fieldname\": \"to_date\",\r\n            \"label\": \"To Date\",\r\n            \"fieldtype\": \"Date\",\r\n            \"reqd\": 1\r\n        },\r\n        {\r\n            \"fieldname\": \"item_name\",\r\n            \"label\": \"Item Name\",\r\n            \"fieldtype\": \"Link\",\r\n            \"option\": \"Item\",\r\n            \"reqd\": 1\r\n        },\r\n        {\r\n            \"fieldname\": \"item_group_name\",\r\n            \"label\": \"Item Group\",\r\n            \"fieldtype\": \"Link\",\r\n            \"option\": \"Item Group\",\r\n            \"default\": \"Investigation\",\r\n            \"reqd\": 1\r\n        }\r\n    ]\r\n}\r\n",
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Employee Self Service"
+   },
+   {
+    "role": "Front Office"
+   },
+   {
+    "role": "Nursing User"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [
+   {
+    "fieldname": "name",
+    "fieldtype": "Data",
+    "label": "IP No",
+    "options": null,
+    "width": 0
+   },
+   {
+    "fieldname": "patient",
+    "fieldtype": "Data",
+    "label": "UHID",
+    "options": null,
+    "width": 0
+   },
+   {
+    "fieldname": "modified_by",
+    "fieldtype": "Data",
+    "label": "Modified By",
+    "options": null,
+    "width": 0
+   },
+   {
+    "fieldname": "patient_name",
+    "fieldtype": "Data",
+    "label": "Patient Name",
+    "options": null,
+    "width": 0
+   },
+   {
+    "fieldname": "gender",
+    "fieldtype": "Data",
+    "label": "Gender",
+    "options": null,
+    "width": 0
+   },
+   {
+    "fieldname": "dob",
+    "fieldtype": "Data",
+    "label": "Date Of Birth",
+    "options": null,
+    "width": 0
+   },
+   {
+    "fieldname": "mobile",
+    "fieldtype": "Data",
+    "label": "Mobile",
+    "options": null,
+    "width": 0
+   },
+   {
+    "fieldname": "discharge_practitioner",
+    "fieldtype": "Data",
+    "label": "Doctor Name",
+    "options": null,
+    "width": 0
+   },
+   {
+    "fieldname": "status",
+    "fieldtype": "Select",
+    "label": "Status",
+    "options": null,
+    "width": 0
+   },
+   {
+    "fieldname": "discharge_datetime",
+    "fieldtype": "Datetime",
+    "label": "Discharge Date",
+    "options": null,
+    "width": 0
+   }
+  ],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": null,
+    "fieldname": "patient",
+    "fieldtype": "Data",
+    "label": "Patient ID",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "modified_by",
+    "fieldtype": "Data",
+    "label": "Modified By",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "patient_name",
+    "fieldtype": "Data",
+    "label": "Patient Name",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "gender",
+    "fieldtype": "Data",
+    "label": "Gender",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "dob",
+    "fieldtype": "Data",
+    "label": "DOB",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-06-09 16:26:34.503367",
+  "module": "Healthcare",
+  "name": "Discharge Report",
+  "prepared_report": 0,
+  "query": "select \r\n    CONCAT('<a href=\"/app/inpatient-record/', a.name, '\">', a.name, '</a>') as IP_No,\r\n    a.patient, \r\n    a.modified_by,\r\n    a.patient_name, \r\n    a.gender, \r\n    a.dob, \r\n    a.mobile, \r\n    b.practitioner_name, \r\n    a.status, \r\n    a.discharge_datetime \r\nfrom \r\n    `tabInpatient Record` a\r\njoin \r\n    `tabHealthcare Practitioner` b on b.name = a.discharge_practitioner\r\nwhere \r\n    a.status = \"Discharged\";",
+  "ref_doctype": "Inpatient Record",
+  "reference_report": null,
+  "report_name": "Discharge Report",
+  "report_script": "",
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Nursing User"
+   },
+   {
+    "role": "Physician"
+   },
+   {
+    "role": "Healthcare Administrator"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": "Today",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 1,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 1,
+    "options": null,
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": "frappe.query_reports[\"Patient Visit Entry\"] = {\n    filters: [\n        {\n            fieldname: \"from_date\",\n            label: __(\"From Date\"),\n            fieldtype: \"Date\",\n            default: frappe.datetime.get_today(),\n            reqd: 1\n        },\n        {\n            fieldname: \"to_date\",\n            label: __(\"To Date\"),\n            fieldtype: \"Date\",\n            default: frappe.datetime.get_today(),\n            reqd: 1\n        },\n        {\n            fieldname: \"user\",\n            label: __(\"User\"),\n            fieldtype: \"Data\",\n            hidden: 1,\n            default: frappe.session.user\n        }\n    ],\n\n    onload(report) {\n        const today = frappe.datetime.get_today();\n        if (!report.get_filter_value(\"from_date\")) {\n            report.set_filter_value(\"from_date\", today);\n        }\n        if (!report.get_filter_value(\"to_date\")) {\n            report.set_filter_value(\"to_date\", today);\n        }\n\n        if (!window._selvi_pve_route_cleanup && frappe.router && typeof frappe.router.on === \"function\") {\n            window._selvi_pve_route_cleanup = true;\n            frappe.router.on(\"change\", () => {\n                const curPath = decodeURIComponent(window.location.pathname || \"\");\n                if (!curPath.endsWith(\"/query-report/Patient Visit Entry\")) {\n                    $(\".selvi-pve-stats-wrap\").remove();\n                }\n            });\n        }\n        if (!report.get_filter_value(\"user\")) {\n            report.set_filter_value(\"user\", frappe.session.user);\n        }\n        this.render_pve_stats(report);\n    },\n    after_datatable_render() {\n        if (frappe.query_report && frappe.query_report.report_name === \"Patient Visit Entry\") {\n            this.render_pve_stats(frappe.query_report);\n        } else {\n            $(\".selvi-pve-stats-wrap\").remove();\n        }\n    },\n    render_pve_stats(report) {\n        if (!report || report.report_name !== \"Patient Visit Entry\") {\n            $(\".selvi-pve-stats-wrap\").remove();\n            return;\n        }\n        const curPath = decodeURIComponent(window.location.pathname || \"\");\n        if (!curPath.endsWith(\"/query-report/Patient Visit Entry\")) {\n            $(\".selvi-pve-stats-wrap\").remove();\n            return;\n        }\n        const roles = frappe.user_roles || [];\n        const allowed = frappe.session.user === \"Administrator\" || roles.includes(\"Super Admin\") || roles.includes(\"Doctor\");\n        if (!allowed || !report.page) return;\n\n        const $container = $(report.page.main || report.page.wrapper);\n        $container.find(\".selvi-pve-stats-wrap\").remove();\n\n        const rows = Array.isArray(report.data) ? report.data : [];\n        let totalCount = 0, consultCount = 0, otCount = 0, invCount = 0, ipCount = 0;\n\n        for (let i = 0; i < rows.length; i++) {\n            const r = rows[i] || {};\n            totalCount += Number(r[\"Total Patient Count:Int:150\"] || r.total_patient_count || 0);\n            consultCount += Number(r[\"General Consultation:Int:120\"] || r.general_consultation || 0);\n            otCount += Number(r[\"OT:Int:80\"] || r.ot || 0);\n            invCount += Number(r[\"Investigation:Int:120\"] || r.investigation || 0);\n            ipCount += Number(r[\"Inpatient:Int:100\"] || r.inpatient || 0);\n        }\n\n        const scopeLabel = (frappe.session.user === \"Administrator\" || roles.includes(\"Super Admin\"))\n            ? \"All Doctors\"\n            : \"My Visits\";\n        const dateLabel = report.get_filter_value(\"from_date\") || frappe.datetime.get_today();\n\n        const cards = [\n            { label: \"Total Visits\", val: totalCount, color: \"#2563eb\" },\n            { label: \"Consultation\", val: consultCount, color: \"#0d9488\" },\n            { label: \"Investigation\", val: invCount, color: \"#d97706\" },\n            { label: \"OT / Inpatient\", val: otCount + ipCount, color: \"#7c3aed\" }\n        ];\n\n        let cardsHtml = \"\";\n        for (let j = 0; j < cards.length; j++) {\n            const c = cards[j];\n            cardsHtml += `\n                <div style=\"background:#fff;border:1px solid #e5e7eb;border-left:3px solid ${c.color};border-radius:8px;padding:10px 14px;\">\n                    <div style=\"font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;\">${c.label}</div>\n                    <div style=\"font-size:19px;font-weight:700;color:#111827;margin-top:2px;\">${c.val}</div>\n                </div>\n            `;\n        }\n\n        const wrapHtml = `\n            <div class=\"selvi-pve-stats-wrap\" style=\"margin: 10px 15px 8px; font-variant-numeric: tabular-nums;\">\n                <div style=\"font-size:11.5px;color:#6b7280;margin-bottom:6px;\">\n                    Visit Stats (${frappe.utils.escape_html(dateLabel)}) — <strong>${frappe.utils.escape_html(scopeLabel)}</strong>\n                </div>\n                <div style=\"display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;\">\n                    ${cardsHtml}\n                </div>\n            </div>\n        `;\n\n        const $filterSection = $container.find(\".page-form\").first();\n        if ($filterSection.length) {\n            $filterSection.after(wrapHtml);\n        } else {\n            $container.prepend(wrapHtml);\n        }\n    }\n};\n",
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-12-17 22:21:03.213366",
+  "module": "Healthcare",
+  "name": "Patient Visit Entry",
+  "prepared_report": 0,
+  "query": "SELECT\n    custom_patient_type AS \"Patient Type:Data:120\",\n    custom_type_category AS \"Type Category:Data:120\",\n\n    SUM(\n        CASE\n            WHEN appointment_type IN ('General Consultation', 'Consultation')\n            THEN 1\n            ELSE 0\n        END\n    ) AS \"General Consultation:Int:120\",\n\n    SUM(\n        CASE\n            WHEN appointment_type = 'OT'\n            THEN 1\n            ELSE 0\n        END\n    ) AS \"OT:Int:80\",\n\n    SUM(\n        CASE\n            WHEN appointment_type = 'Investigation'\n            THEN 1\n            ELSE 0\n        END\n    ) AS \"Investigation:Int:120\",\n\n    SUM(\n        CASE\n            WHEN appointment_type = 'Inpatient'\n            THEN 1\n            ELSE 0\n        END\n    ) AS \"Inpatient:Int:100\",\n\n    COUNT(*) AS \"Total Patient Count:Int:150\"\n\nFROM\n    `tabPatient Appointment`\n\nWHERE\n    appointment_date BETWEEN IFNULL(NULLIF(%(from_date)s, ''), CURDATE()) AND IFNULL(NULLIF(%(to_date)s, ''), CURDATE())\n    AND (\n        %(user)s = 'Administrator'\n        OR EXISTS (\n            SELECT 1 FROM `tabHas Role` hr\n            WHERE hr.parent = %(user)s AND hr.parenttype = 'User'\n              AND hr.role IN ('Super Admin', 'System Manager')\n        )\n        OR practitioner = IFNULL(\n            (SELECT name FROM `tabHealthcare Practitioner` WHERE user_id = %(user)s LIMIT 1),\n            '__NONE__'\n        )\n    )\n\nGROUP BY\n    custom_patient_type,\n    custom_type_category\n\nORDER BY\n    custom_patient_type,\n    custom_type_category",
+  "ref_doctype": "Patient Appointment",
+  "reference_report": null,
+  "report_name": "Patient Visit Entry",
+  "report_script": "frappe.query_reports[\"Patient Visit Entry\"] = {\r\n    filters: [\r\n        {\r\n            fieldname: \"from_date\",\r\n            label: \"From Date\",\r\n            fieldtype: \"Date\",\r\n            reqd: 1\r\n        },\r\n        {\r\n            fieldname: \"to_date\",\r\n            label: \"To Date\",\r\n            fieldtype: \"Date\",\r\n            reqd: 1\r\n        }\r\n    ]\r\n};",
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Nursing User"
+   },
+   {
+    "role": "Physician"
+   },
+   {
+    "role": "Healthcare Administrator"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-08-06 15:10:34.815397",
+  "module": "Healthcare",
+  "name": "Inpatient Report",
+  "prepared_report": 0,
+  "query": "SELECT \r\n    CONCAT('<a href=\"/app/inpatient-record/', ir.`name`, '\">', ir.`name`, '</a>') AS `IP No`,\r\n    ir.`admitted_datetime` AS `Admission Date`,\r\n    ir.`patient` AS `UHID`, \r\n    ir.`patient_name` AS `Patient Name`, \r\n    ir.`gender` AS `Gender`, \r\n    ir.`status` AS `Status`\r\nFROM \r\n    `tabInpatient Record` ir\r\n",
+  "ref_doctype": "Inpatient Record",
+  "reference_report": null,
+  "report_name": "Inpatient Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Nursing User"
+   },
+   {
+    "role": "Physician"
+   },
+   {
+    "role": "Healthcare Administrator"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-08-06 16:10:06.636829",
+  "module": "Accounts",
+  "name": "Sales Seperation Report",
+  "prepared_report": 0,
+  "query": "SELECT\r\n    si.posting_date AS \"Date:Date:120\",\r\n    \r\n        \r\n    SUM(\r\n        CASE\r\n            WHEN sii.item_group = 'Consultation Charge'\r\n            THEN sii.amount ELSE 0\r\n        END\r\n    ) AS \"Consultation:Currency:120\",\r\n\r\n    SUM(\r\n        CASE\r\n            WHEN sii.item_group IN ('Drug','Tablets','Syrups','Injections','Consultation Charge')\r\n            THEN sii.amount ELSE 0\r\n        END\r\n    ) AS \"Medication:Currency:120\",\r\n\r\n    SUM(\r\n        CASE\r\n            WHEN sii.item_group = 'Laboratory'\r\n            THEN sii.amount ELSE 0\r\n        END\r\n    ) AS \"Lab Test:Currency:120\",\r\n\r\n    SUM(\r\n        CASE\r\n            WHEN sii.item_group = 'Procedure Charges'\r\n            THEN sii.amount ELSE 0\r\n        END\r\n    ) AS \"Procedure:Currency:120\",\r\n    \r\n    \r\n    SUM(\r\n        CASE\r\n            WHEN sii.item_group = 'Services'\r\n            THEN sii.amount ELSE 0\r\n        END\r\n    ) AS \"Service:Currency:120\",\r\n\r\n    SUM(sii.amount) AS \"Total:Currency:120\"\r\n\r\nFROM `tabSales Invoice` si\r\nINNER JOIN `tabSales Invoice Item` sii\r\n    ON si.name = sii.parent\r\n\r\nWHERE\r\n    si.docstatus = 1\r\n\r\nGROUP BY\r\n    si.posting_date\r\n\r\nORDER BY\r\n    si.posting_date DESC;",
+  "ref_doctype": "Sales Invoice",
+  "reference_report": "",
+  "report_name": "Sales Seperation Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-08-06 16:38:46.183693",
+  "module": "Accounts",
+  "name": "Monthly Sales Report",
+  "prepared_report": 0,
+  "query": "SELECT\r\n    CONCAT(MONTHNAME(si.posting_date), ' ', YEAR(si.posting_date)) AS \"Month:Data:150\",\r\n\r\n    SUM(CASE\r\n        WHEN sii.item_group = 'Consultation Charge'\r\n        THEN sii.amount ELSE 0\r\n    END) AS \"Consultation:Currency:120\",\r\n\r\n    SUM(CASE\r\n        WHEN sii.item_group IN ('Drug','Tablets','Syrups','Injections')\r\n        THEN sii.amount ELSE 0\r\n    END) AS \"Medication:Currency:120\",\r\n\r\n    SUM(CASE\r\n        WHEN sii.item_group = 'Laboratory'\r\n        THEN sii.amount ELSE 0\r\n    END) AS \"Lab Test:Currency:120\",\r\n\r\n    SUM(CASE\r\n        WHEN sii.item_group = 'Procedure Charges'\r\n        THEN sii.amount ELSE 0\r\n    END) AS \"Procedure:Currency:120\",\r\n\r\n    SUM(CASE\r\n        WHEN sii.item_group = 'Services'\r\n        THEN sii.amount ELSE 0\r\n    END) AS \"Service:Currency:120\",\r\n\r\n    SUM(sii.amount) AS \"Total Sales:Currency:150\"\r\n\r\nFROM `tabSales Invoice` si\r\nINNER JOIN `tabSales Invoice Item` sii\r\n    ON si.name = sii.parent\r\n\r\nWHERE si.docstatus = 1\r\n\r\nGROUP BY\r\n    YEAR(si.posting_date),\r\n    MONTH(si.posting_date)\r\n\r\nORDER BY\r\n    YEAR(si.posting_date) DESC,\r\n    MONTH(si.posting_date) DESC;",
+  "ref_doctype": "Sales Invoice",
+  "reference_report": null,
+  "report_name": "Monthly Sales Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-08-07 11:04:35.452765",
+  "module": "Healthcare",
+  "name": "Daily Lab Source Report",
+  "prepared_report": 0,
+  "query": "SELECT\n    pe.encounter_date AS \"Date:Date:120\",\n    lp.custom_lab_source_ AS \"Lab Source:Data:100\",\n    ltt.lab_test_name AS \"Lab Test:Data:250\",\n\n    COUNT(lp.name) AS \"Count:Int:80\",\n\n    ltt.lab_test_rate AS \"Rate:Currency:120\",\n\n    SUM(ltt.lab_test_rate) AS \"Amount:Currency:120\"\n\nFROM `tabPatient Encounter` pe\n\nINNER JOIN `tabLab Prescription` lp\n    ON lp.parent = pe.name\n\nINNER JOIN `tabLab Test Template` ltt\n    ON lp.lab_test_code = ltt.name\n\nWHERE\n    ltt.lab_test_group = 'Laboratory'\n    AND lp.custom_lab_source_ IS NOT NULL\n\nGROUP BY\n    pe.encounter_date,\n    lp.custom_lab_source_,\n    ltt.lab_test_name,\n    ltt.lab_test_rate\n\nORDER BY\n    pe.encounter_date DESC,\n    lp.custom_lab_source_,\n    ltt.lab_test_name ASC;",
+  "ref_doctype": "Patient Encounter",
+  "reference_report": null,
+  "report_name": "Daily Lab Source Report",
+  "report_script": "",
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Physician"
+   },
+   {
+    "role": "Doctor"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [],
+  "is_standard": "No",
+  "javascript": null,
+  "json": "{}",
+  "letter_head": null,
+  "modified": "2026-08-07 11:08:21.815252",
+  "module": "Healthcare",
+  "name": "Monthly Lab Source Report",
+  "prepared_report": 0,
+  "query": "SELECT\r\n    CONCAT(MONTHNAME(pe.encounter_date), ' ', YEAR(pe.encounter_date)) AS \"Month:Data:150\",\r\n\r\n    lp.custom_lab_source_ AS \"Lab Source:Data:100\",\r\n\r\n    ltt.lab_test_name AS \"Lab Test:Data:250\",\r\n\r\n    COUNT(lp.name) AS \"Count:Int:80\",\r\n\r\n    ltt.lab_test_rate AS \"Rate:Currency:120\",\r\n\r\n    SUM(ltt.lab_test_rate) AS \"Amount:Currency:120\"\r\n\r\nFROM `tabPatient Encounter` pe\r\n\r\nINNER JOIN `tabLab Prescription` lp\r\n    ON lp.parent = pe.name\r\n\r\nINNER JOIN `tabLab Test Template` ltt\r\n    ON lp.lab_test_code = ltt.name\r\n\r\nWHERE\r\n    ltt.lab_test_group = 'Laboratory'\r\n    AND lp.custom_lab_source_ IS NOT NULL\r\n\r\nGROUP BY\r\n    YEAR(pe.encounter_date),\r\n    MONTH(pe.encounter_date),\r\n    lp.custom_lab_source_,\r\n    ltt.lab_test_name,\r\n    ltt.lab_test_rate\r\n\r\nORDER BY\r\n    YEAR(pe.encounter_date) DESC,\r\n    MONTH(pe.encounter_date) DESC,\r\n    lp.custom_lab_source_,\r\n    ltt.lab_test_name;",
+  "ref_doctype": "Patient Encounter",
+  "reference_report": null,
+  "report_name": "Monthly Lab Source Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Physician"
+   },
+   {
+    "role": "Doctor"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": "frappe.datetime.month_start()",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": "frappe.datetime.get_today()",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-11-30 16:51:03.120428",
+  "module": "Accounts",
+  "name": "Item-wise Sales GST Report",
+  "prepared_report": 0,
+  "query": "\nSELECT\n    sii.item_code AS \"Item Code:Link/Item:130\",\n    sii.item_name AS \"Item Name:Data:200\",\n    sii.item_group AS \"Item Group:Link/Item Group:130\",\n    ROUND(SUM(sii.qty), 2) AS \"Total Qty:Float:90\",\n    ROUND(SUM(sii.base_net_amount), 2) AS \"Taxable Value:Currency:130\",\n    ROUND(SUM(\n        CASE\n            WHEN COALESCE(sii.custom_cgst_amount, 0) > 0 THEN sii.custom_cgst_amount\n            ELSE sii.base_net_amount * COALESCE(sii.custom_cgst_, 0) / 100\n        END\n    ), 2) AS \"CGST:Currency:110\",\n    ROUND(SUM(\n        CASE\n            WHEN COALESCE(sii.custom_sgst_amount, 0) > 0 THEN sii.custom_sgst_amount\n            ELSE sii.base_net_amount * COALESCE(sii.custom_sgst_, 0) / 100\n        END\n    ), 2) AS \"SGST:Currency:110\",\n    ROUND(SUM(\n        CASE\n            WHEN COALESCE(sii.custom_total_gst, 0) > 0 THEN sii.custom_total_gst\n            ELSE sii.base_net_amount * (COALESCE(sii.custom_cgst_, 0) + COALESCE(sii.custom_sgst_, 0)) / 100\n        END\n    ), 2) AS \"Total GST:Currency:110\",\n    ROUND(SUM(\n        sii.base_net_amount + CASE\n            WHEN COALESCE(sii.custom_total_gst, 0) > 0 THEN sii.custom_total_gst\n            ELSE sii.base_net_amount * (COALESCE(sii.custom_cgst_, 0) + COALESCE(sii.custom_sgst_, 0)) / 100\n        END\n    ), 2) AS \"Total With GST:Currency:130\"\nFROM\n    `tabSales Invoice Item` sii\nINNER JOIN\n    `tabSales Invoice` si ON si.name = sii.parent\nWHERE\n    si.docstatus = 1\n    AND si.posting_date BETWEEN %(from_date)s AND %(to_date)s\nGROUP BY\n    sii.item_code, sii.item_name, sii.item_group\nORDER BY\n    SUM(sii.base_net_amount) DESC\n",
+  "ref_doctype": "Sales Invoice",
+  "reference_report": null,
+  "report_name": "Item-wise Sales GST Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Patient"
+   },
+   {
+    "role": "Nursing Staff"
+   },
+   {
+    "role": "Super Admin"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": "6 Months",
+    "fieldname": "months",
+    "fieldtype": "Select",
+    "label": "Expiring Within",
+    "mandatory": 0,
+    "options": "3 Months\n6 Months\n12 Months",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": "frappe.query_reports[\"Near Expiry Medicines\"] = {\n    filters: [\n        {\n            fieldname: \"months\",\n            label: __(\"Expiry Window\"),\n            fieldtype: \"Select\",\n            options: \"3 Months\\n6 Months\\n12 Months\",\n            default: \"6 Months\"\n        }\n    ],\n    is_admin_user: function() {\n        const user = frappe.session && frappe.session.user;\n        const userRoles = (frappe.boot && frappe.boot.user && frappe.boot.user.roles) || frappe.user_roles || [];\n        return (\n            user === \"Administrator\" ||\n            userRoles.includes(\"Super Admin\") ||\n            userRoles.includes(\"System Manager\")\n        );\n    },\n    get_datatable_options: function(options) {\n        const isAdmin = this.is_admin_user();\n        if (!isAdmin && options && Array.isArray(options.columns)) {\n            options.columns = options.columns.filter(col => {\n                const label = String(col.name || col.content || col.id || \"\").toLowerCase();\n                return label !== \"rate\" && label !== \"est. loss\";\n            });\n        }\n        return Object.assign(options, { checkboxColumn: isAdmin });\n    },\n    render_expiry_stats: function(report) {\n        if (!report || report.report_name !== \"Near Expiry Medicines\") return;\n        const curPath = decodeURIComponent(window.location.pathname || \"\");\n        if (!curPath.endsWith(\"/query-report/Near Expiry Medicines\")) {\n            $(\".selvi-near-expiry-stats-wrap\").remove();\n            return;\n        }\n\n        const $main = $(report.page.main || report.page.wrapper);\n        if (!$main.length) return;\n\n        $main.find(\".selvi-consolidated-stats-wrap, .selvi-near-expiry-stats-wrap\").remove();\n\n        const isAdmin = this.is_admin_user();\n        const stripHtml = (val) => $('<div>').html(String(val ?? \"\")).text().trim();\n        const parseNum = (val) => flt(stripHtml(val).replace(/[^0-9.-]/g, \"\"));\n\n        const rows = Array.isArray(report.data) ? report.data : [];\n        let totalBatches = 0;\n        let criticalBatches = 0;\n        let totalQty = 0;\n        let totalRateLoss = 0;\n        let totalMrpValue = 0;\n\n        rows.forEach(row => {\n            if (!row) return;\n            let batch, mrp, daysLeft, qty, rate, estLoss;\n            if (Array.isArray(row)) {\n                batch = stripHtml(row[1]);\n                mrp = parseNum(row[3]);\n                daysLeft = parseNum(row[5]);\n                qty = parseNum(row[6]);\n                rate = parseNum(row[7]);\n                estLoss = row.length > 8 ? parseNum(row[8]) : (rate * qty);\n            } else {\n                batch = stripHtml(row.batch_no || row[\"Batch No\"]);\n                mrp = parseNum(row.mrp || row[\"MRP\"]);\n                daysLeft = parseNum(row.days_left || row[\"Days Left\"]);\n                qty = parseNum(row.available_qty || row[\"Available Qty\"]);\n                rate = parseNum(row.rate || row[\"Rate\"]);\n                const rawLoss = row.est_loss ?? row[\"Est. Loss\"];\n                estLoss = rawLoss !== undefined ? parseNum(rawLoss) : (rate * qty);\n            }\n            if (!batch) return;\n\n            totalBatches += 1;\n            if (daysLeft <= 30) criticalBatches += 1;\n            totalQty += qty;\n            totalRateLoss += estLoss;\n            totalMrpValue += (mrp * qty);\n        });\n\n        const windowLabel = (typeof report.get_filter_value === \"function\" && report.get_filter_value(\"months\")) || \"6 Months\";\n        const formatINR = (val) => \"\\u20b9 \" + Number(val || 0).toLocaleString(\"en-IN\", {\n            minimumFractionDigits: 2,\n            maximumFractionDigits: 2\n        });\n\n        const gridCols = isAdmin ? \"repeat(4,minmax(0,1fr))\" : \"repeat(3,minmax(0,1fr))\";\n        const lossCardHtml = isAdmin ? `\n            <div style=\"background:#fff;border:1px solid #e5e7eb;border-left:3px solid #dc2626;border-radius:8px;padding:12px 14px;\">\n                <div style=\"font-size:11.5px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;\">Estimated Loss (Rate)</div>\n                <div style=\"font-size:20px;font-weight:700;color:#dc2626;margin:4px 0 4px;\">${formatINR(totalRateLoss)}</div>\n                <div style=\"font-size:11.5px;color:#6b7280;\">MRP Value: <strong>${formatINR(totalMrpValue)}</strong></div>\n            </div>\n        ` : \"\";\n\n        const html = `\n            <div class=\"selvi-near-expiry-stats-wrap\" data-selvi-report=\"Near Expiry Medicines\" style=\"margin: 12px 15px 10px; font-variant-numeric: tabular-nums;\">\n                <div style=\"display:grid;grid-template-columns:${gridCols};gap:12px;\">\n                    <div style=\"background:#fff;border:1px solid #e5e7eb;border-left:3px solid #2563eb;border-radius:8px;padding:12px 14px;\">\n                        <div style=\"font-size:11.5px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;\">Expiring Batches</div>\n                        <div style=\"font-size:20px;font-weight:700;color:#111827;margin:4px 0 4px;\">${totalBatches}</div>\n                        <div style=\"font-size:11.5px;color:#6b7280;\">Within ${windowLabel}</div>\n                    </div>\n\n                    <div style=\"background:#fef2f2;border:1px solid #fecaca;border-left:3px solid #dc2626;border-radius:8px;padding:12px 14px;\">\n                        <div style=\"font-size:11.5px;color:#b91c1c;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;\">Critical (&le; 30 Days)</div>\n                        <div style=\"font-size:20px;font-weight:700;color:#b91c1c;margin:4px 0 4px;\">${criticalBatches}</div>\n                        <div style=\"font-size:11.5px;color:#b91c1c;\">Immediate action needed</div>\n                    </div>\n\n                    <div style=\"background:#fff;border:1px solid #e5e7eb;border-left:3px solid #d97706;border-radius:8px;padding:12px 14px;\">\n                        <div style=\"font-size:11.5px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;\">Total Expiring Qty</div>\n                        <div style=\"font-size:20px;font-weight:700;color:#111827;margin:4px 0 4px;\">${totalQty.toLocaleString(\"en-IN\")}</div>\n                        <div style=\"font-size:11.5px;color:#6b7280;\">Available units across batches</div>\n                    </div>\n\n                    ${lossCardHtml}\n                </div>\n            </div>\n        `;\n\n        const $filterSection = $main.find(\".page-form\").first();\n        if ($filterSection.length) {\n            $filterSection.after(html);\n        } else {\n            $main.prepend(html);\n        }\n    },\n    after_datatable_render: function(datatable) {\n        if (frappe.query_report && frappe.query_report.report_name === \"Near Expiry Medicines\") {\n            this.render_expiry_stats(frappe.query_report);\n        }\n    },\n    onload: function(report) {\n\n        if (!window._selvi_url_banner_observer) {\n            window._selvi_url_banner_observer = new MutationObserver(() => {\n                const path = decodeURIComponent(window.location.pathname || \"\");\n                document.querySelectorAll(\"[data-selvi-report]\").forEach(el => {\n                    const owner = el.getAttribute(\"data-selvi-report\");\n                    if (!path.endsWith(\"/query-report/\" + owner)) {\n                        el.remove();\n                    }\n                });\n            });\n            window._selvi_url_banner_observer.observe(document.body, { childList: true, subtree: true });\n        }\n        $(\".selvi-consolidated-stats-wrap\").remove();\n\n        if (!window._selvi_ne_route_cleanup_bound && frappe.router && typeof frappe.router.on === \"function\") {\n            window._selvi_ne_route_cleanup_bound = true;\n            frappe.router.on(\"change\", () => {\n                if (!frappe.query_report || frappe.query_report.report_name !== \"Near Expiry Medicines\") {\n                    $(\".selvi-near-expiry-stats-wrap\").remove();\n                }\n            });\n        }\n\n        const self = this;\n        const isAdmin = this.is_admin_user();\n        setTimeout(() => self.render_expiry_stats(report), 150);\n\n        if (!isAdmin) {\n            return;\n        }\n\n        function parseQty(val) {\n            return flt($('<div>').html(String(val || \"0\")).text().trim().replace(/,/g, \"\"));\n        }\n\n        function extractRowInfo(idx) {\n            const row = (report.data || [])[idx];\n            if (row) {\n                if (Array.isArray(row)) {\n                    return { item: row[0], batch: row[1], warehouse: row[2], qty: parseQty(row[6]) };\n                }\n                const batch = row.batch_no || row[\"Batch No\"];\n                if (batch) {\n                    return {\n                        item: row.medicine_name || row[\"Medicine Name\"],\n                        batch: batch,\n                        warehouse: row.warehouse || row[\"Warehouse\"],\n                        qty: parseQty(row.available_qty || row[\"Available Qty\"])\n                    };\n                }\n            }\n            return null;\n        }\n\n        function askBillNoAndWriteOff(row) {\n            return new Promise((resolve, reject) => {\n                frappe.prompt(\n                    [{ fieldname: \"bill_no\", label: __(\"Purchase Bill No ({0} - Batch {1})\", [row.item, row.batch]), fieldtype: \"Data\", reqd: 1 }],\n                    async function(values) {\n                        try {\n                            const res = await frappe.call({\n                                method: \"write_off_expired_batch\",\n                                args: { item_code: row.item, batch_no: row.batch, warehouse: row.warehouse, qty: row.qty, bill_no: values.bill_no }\n                            });\n                            resolve(res.message);\n                        } catch (err) { reject(err); }\n                    },\n                    __(\"Missing Purchase Bill Number\"),\n                    __(\"Submit Write-Off\")\n                );\n            });\n        }\n\n        report.page.add_inner_button(__(\"View Removed History\"), function() {\n            frappe.set_route(\"List\", \"Stock Entry\", {\n                stock_entry_type: \"Material Issue\",\n                docstatus: 1\n            });\n        });\n\n        report.page.add_inner_button(__(\"Remove Expired Items\"), function() {\n            const dt = report.datatable;\n            const checkedIndices = new Set();\n\n            if (dt && dt.rowmanager && typeof dt.rowmanager.getCheckedRows === \"function\") {\n                (dt.rowmanager.getCheckedRows() || []).forEach(i => {\n                    const idx = parseInt(i, 10);\n                    if (!isNaN(idx)) checkedIndices.add(idx);\n                });\n            }\n            if (!checkedIndices.size && dt && dt.rowmanager && dt.rowmanager.checkMap) {\n                Object.keys(dt.rowmanager.checkMap).forEach(k => {\n                    if (dt.rowmanager.checkMap[k]) checkedIndices.add(parseInt(k, 10));\n                });\n            }\n\n            const selected = [];\n            checkedIndices.forEach(idx => {\n                const info = extractRowInfo(idx);\n                if (info && info.batch && info.qty > 0) selected.push(info);\n            });\n\n            if (!selected.length) {\n                frappe.msgprint(__(\"Please tick the checkboxes next to the medicines you want to remove.\"));\n                return;\n            }\n\n            frappe.confirm(\n                __(\"Are you sure you want to remove <b>{0}</b> selected expired medicine batch(es) from stock?\", [selected.length]),\n                async function() {\n                    frappe.dom.freeze(__(\"Removing {0} expired item(s)...\", [selected.length]));\n                    let removed = 0;\n                    try {\n                        for (const row of selected) {\n                            const res = await frappe.call({\n                                method: \"write_off_expired_batch\",\n                                args: { item_code: row.item, batch_no: row.batch, warehouse: row.warehouse, qty: row.qty }\n                            });\n                            let msg = res && res.message;\n                            if (msg && msg.needs_bill_no) {\n                                frappe.dom.unfreeze();\n                                msg = await askBillNoAndWriteOff(row);\n                                frappe.dom.freeze(__(\"Removing remaining expired items...\"));\n                            }\n                            if (msg && msg.status === \"ok\") removed++;\n                        }\n                        if (removed > 0) {\n                            frappe.show_alert({ message: __(\"Successfully removed {0} expired medicine batch(es).\", [removed]), indicator: \"green\" }, 6);\n                            report.refresh();\n                        }\n                    } finally {\n                        frappe.dom.unfreeze();\n                    }\n                }\n            );\n        });\n    }\n};",
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-12-08 11:41:59.194506",
+  "module": "Stock",
+  "name": "Near Expiry Medicines",
+  "prepared_report": 0,
+  "query": "SELECT\n    b.item AS \"Medicine Name:Link/Item:200\",\n    b.name AS \"Batch No:Link/Batch:140\",\n    sbb.warehouse AS \"Warehouse:Link/Warehouse:150\",\n    b.custom_mrp AS \"MRP:Currency:105\",\n    b.expiry_date AS \"Expiry Date:Date:110\",\n\n    CONCAT(\n        '<span style=\"color:#dc2626; font-weight:700;\">',\n        DATEDIFF(b.expiry_date, CURDATE()),\n        ' days</span>'\n    ) AS \"Days Left:Data:105\",\n\n    CONCAT(\n        '<span style=\"color:#16a34a; font-weight:700;\">',\n        TRIM(\n            TRAILING '.' FROM\n            TRIM(TRAILING '0' FROM FORMAT(SUM(IFNULL(sbe.qty, 0)), 2))\n        ),\n        '</span>'\n    ) AS \"Available Qty:Data:110\",\n\n    ROUND(\n        COALESCE(\n            NULLIF(MAX(CASE WHEN sbe.qty > 0 THEN sbe.incoming_rate ELSE 0 END), 0),\n            NULLIF((SELECT bin.valuation_rate FROM `tabBin` bin WHERE bin.item_code = b.item AND bin.warehouse = sbb.warehouse LIMIT 1), 0),\n            NULLIF(it.valuation_rate, 0),\n            NULLIF(it.last_purchase_rate, 0),\n            0\n        ),\n        2\n    ) AS \"Rate:Currency:105\",\n\n    ROUND(\n        SUM(IFNULL(sbe.qty, 0)) * COALESCE(\n            NULLIF(MAX(CASE WHEN sbe.qty > 0 THEN sbe.incoming_rate ELSE 0 END), 0),\n            NULLIF((SELECT bin.valuation_rate FROM `tabBin` bin WHERE bin.item_code = b.item AND bin.warehouse = sbb.warehouse LIMIT 1), 0),\n            NULLIF(it.valuation_rate, 0),\n            NULLIF(it.last_purchase_rate, 0),\n            0\n        ),\n        2\n    ) AS \"Est. Loss:Currency:115\"\n\nFROM `tabBatch` b\n\nLEFT JOIN `tabItem` it\n    ON it.name = b.item\n\nINNER JOIN `tabSerial and Batch Entry` sbe\n    ON sbe.batch_no = b.name\n    AND sbe.docstatus = 1\n    AND sbe.is_cancelled = 0\n\nINNER JOIN `tabSerial and Batch Bundle` sbb\n    ON sbb.name = sbe.parent\n    AND sbb.docstatus = 1\n    AND sbb.is_cancelled = 0\n\nWHERE b.disabled = 0\n  AND b.expiry_date IS NOT NULL\n  AND b.expiry_date <= DATE_ADD(\n      CURDATE(),\n      INTERVAL CASE IFNULL(%(months)s, '6 Months')\n          WHEN '3 Months' THEN 3\n          WHEN '12 Months' THEN 12\n          ELSE 6\n      END MONTH\n  )\n\nGROUP BY\n    b.name,\n    b.item,\n    sbb.warehouse,\n    b.custom_mrp,\n    b.expiry_date,\n    it.valuation_rate,\n    it.last_purchase_rate\n\nHAVING ROUND(SUM(IFNULL(sbe.qty, 0)), 2) > 0\n\nORDER BY b.expiry_date ASC;",
+  "ref_doctype": "Batch",
+  "reference_report": null,
+  "report_name": "Near Expiry Medicines",
+  "report_script": "",
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
+   {
+    "role": "Administrator"
+   },
+   {
+    "role": "Super Admin"
+   },
+   {
+    "role": "Nursing Staff"
+   },
+   {
+    "role": "pharmacist"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 1,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": null,
+    "fieldname": "supplier",
+    "fieldtype": "Link",
+    "label": "Supplier",
+    "mandatory": 0,
+    "options": "Supplier",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "1",
+    "fieldname": "only_due",
+    "fieldtype": "Check",
+    "label": "Only Suppliers With Due",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": "\nfrappe.query_reports[\"Supplier Due Summary\"] = {\n    filters: [\n        {\n            fieldname: \"supplier\",\n            label: __(\"Supplier\"),\n            fieldtype: \"Link\",\n            options: \"Supplier\"\n        },\n        {\n            fieldname: \"only_due\",\n            label: __(\"Only Suppliers With Due\"),\n            fieldtype: \"Check\",\n            default: 1\n        }\n    ],\n    formatter: function(value, row, column, data, default_formatter) {\n        value = default_formatter(value, row, column, data);\n        if (!data) return value;\n\n        const key = (column.fieldname || column.id || \"\").toLowerCase();\n        const raw_paid = flt(data[\"paid_amount\"] !== undefined ? data[\"paid_amount\"] : data[\"Paid Amount\"]);\n        const raw_out = flt(data[\"outstanding_amount\"] !== undefined ? data[\"outstanding_amount\"] : data[\"Outstanding Amount\"]);\n\n        if ((key === \"paid_amount\" || column.label === \"Paid Amount\") && raw_paid > 0) {\n            value = `<span style=\"color: #16a34a !important; font-weight: 600;\">${value}</span>`;\n        }\n        if ((key === \"outstanding_amount\" || column.label === \"Outstanding Amount\") && raw_out > 0) {\n            value = `<span style=\"color: #dc2626 !important; font-weight: 700;\">${value}</span>`;\n        }\n        return value;\n    }\n};\n",
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-12-04 16:08:51.738953",
+  "module": "Selvi Hospital Custom App",
+  "name": "Supplier Due Summary",
+  "prepared_report": 0,
+  "query": "\nSELECT\n    pi.supplier AS \"Supplier:Link/Supplier:250\",\n    COUNT(CASE WHEN pi.is_return = 0 THEN 1 END) AS \"Total Bills:Int:110\",\n    SUM(CASE WHEN pi.is_return = 0 THEN IFNULL(pi.grand_total, 0) ELSE 0 END) AS \"Invoiced Amount:Currency:150\",\n    ABS(SUM(CASE WHEN pi.is_return = 1 THEN IFNULL(pi.grand_total, 0) ELSE 0 END)) AS \"Debit Notes:Currency:140\",\n    SUM(CASE WHEN pi.is_return = 0 THEN GREATEST(0, IFNULL(pi.grand_total, 0) - IFNULL(pi.outstanding_amount, 0)) ELSE 0 END) AS \"Paid Amount:Currency:150\",\n    SUM(IFNULL(pi.outstanding_amount, 0)) AS \"Outstanding Amount:Currency:170\",\n    MIN(CASE WHEN pi.outstanding_amount > 0 THEN pi.due_date END) AS \"Earliest Due Date:Date:135\"\nFROM `tabPurchase Invoice` pi\nWHERE pi.docstatus = 1\n  AND LOWER(TRIM(pi.supplier)) NOT IN ('clinic', 'hospital')\n  AND (%(supplier)s IS NULL OR %(supplier)s = '' OR pi.supplier = %(supplier)s)\nGROUP BY pi.supplier\nHAVING\n    CASE\n        WHEN IFNULL(%(only_due)s, 1) = 1 THEN ROUND(SUM(IFNULL(pi.outstanding_amount, 0)), 2) > 0\n        ELSE 1 = 1\n    END\nORDER BY SUM(IFNULL(pi.outstanding_amount, 0)) DESC\n",
+  "ref_doctype": "Purchase Invoice",
+  "reference_report": null,
+  "report_name": "Supplier Due Summary",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "System Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Purchase Manager"
+   },
+   {
+    "role": "Purchase User"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [],
+  "is_standard": "No",
+  "javascript": "frappe.query_reports[\"Stock Alert\"] = {\n    filters: [\n        {\n            fieldname: \"warehouse\",\n            label: __(\"Warehouse\"),\n            fieldtype: \"Link\",\n            options: \"Warehouse\",\n            default: \"Stores - SH\"\n        },\n        {\n            fieldname: \"item_group\",\n            label: __(\"Item Group\"),\n            fieldtype: \"Link\",\n            options: \"Item Group\"\n        }\n    ],\n    formatter(value, row, column, data) {\n        if (column.fieldname === \"actual_qty\") {\n            const threshold = flt(row && row.stock_alert !== undefined ? row.stock_alert : 300);\n            const formatted = frappe.format(value, column, { for_print: false }, row);\n            if (flt(value) < threshold) {\n                return `<span style=\"color:#dc2626;font-weight:700;\">${formatted}</span>`;\n            }\n            return formatted;\n        }\n        if (column.fieldname === \"alert_status\") {\n            const text = frappe.utils.escape_html(value || \"\");\n            if (text) {\n                return `<span style=\"color:#dc2626;font-weight:700;\">${text}</span>`;\n            }\n        }\n        return frappe.format(value, column, { for_print: false }, row);\n    }\n};",
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-12-16 13:01:22.704139",
+  "module": "Selvi Hospital Custom App",
+  "name": "Stock Alert",
+  "prepared_report": 0,
+  "query": null,
+  "ref_doctype": "Item",
+  "reference_report": null,
+  "report_name": "Stock Alert",
+  "report_script": "warehouse = filters.get(\"warehouse\") or \"Stores - SH\"\nitem_group = filters.get(\"item_group\")\n\nconds = [\"i.disabled = 0\", \"i.is_stock_item = 1\"]\nvals = {\"warehouse\": warehouse}\n\nif item_group:\n    conds.append(\"i.item_group = %(item_group)s\")\n    vals[\"item_group\"] = item_group\n\nrows = frappe.db.sql(f\"\"\"\n    SELECT\n        i.name AS item_code,\n        i.item_name AS item_name,\n        i.item_group AS item_group,\n        i.stock_uom AS uom,\n        %(warehouse)s AS warehouse,\n        ROUND(IFNULL(b.actual_qty, 0), 2) AS actual_qty,\n        ROUND(IFNULL(i.custom_base_stock_value, 300), 2) AS stock_alert,\n        ROUND(GREATEST(IFNULL(i.custom_base_stock_value, 300) - IFNULL(b.actual_qty, 0), 0), 2) AS repurchase_qty,\n        CASE\n            WHEN IFNULL(b.actual_qty, 0) <= 0 THEN 'Out of Stock - Repurchase'\n            ELSE 'Repurchase Needed'\n        END AS alert_status\n    FROM `tabItem` i\n    LEFT JOIN `tabBin` b\n        ON b.item_code = i.name AND b.warehouse = %(warehouse)s\n    WHERE {\" AND \".join(conds)}\n      AND IFNULL(b.actual_qty, 0) <= IFNULL(i.custom_base_stock_value, 300)\n    ORDER BY IFNULL(b.actual_qty, 0) ASC, i.item_name ASC\n\"\"\", vals, as_dict=True)\n\ncolumns = [\n    {\"label\": \"Item Code\", \"fieldname\": \"item_code\", \"fieldtype\": \"Link\", \"options\": \"Item\", \"width\": 160},\n    {\"label\": \"Item Name\", \"fieldname\": \"item_name\", \"fieldtype\": \"Data\", \"width\": 200},\n    {\"label\": \"Item Group\", \"fieldname\": \"item_group\", \"fieldtype\": \"Link\", \"options\": \"Item Group\", \"width\": 130},\n    {\"label\": \"Warehouse\", \"fieldname\": \"warehouse\", \"fieldtype\": \"Link\", \"options\": \"Warehouse\", \"width\": 130},\n    {\"label\": \"Current Stock\", \"fieldname\": \"actual_qty\", \"fieldtype\": \"Float\", \"width\": 110},\n    {\"label\": \"Stock Alert\", \"fieldname\": \"stock_alert\", \"fieldtype\": \"Float\", \"width\": 115},\n    {\"label\": \"Suggest Repurchase\", \"fieldname\": \"repurchase_qty\", \"fieldtype\": \"Float\", \"width\": 135},\n    {\"label\": \"UOM\", \"fieldname\": \"uom\", \"fieldtype\": \"Link\", \"options\": \"UOM\", \"width\": 80},\n    {\"label\": \"Status\", \"fieldname\": \"alert_status\", \"fieldtype\": \"Data\", \"width\": 170},\n]\n\nzero_cnt = 0\nfor r in rows:\n    if frappe.utils.flt(r.get(\"actual_qty\")) <= 0:\n        zero_cnt += 1\n\nreport_summary = [\n    {\"value\": len(rows), \"label\": \"Items To Repurchase\", \"datatype\": \"Int\", \"indicator\": \"Red\" if rows else \"Green\"},\n    {\"value\": zero_cnt, \"label\": \"Zero Stock\", \"datatype\": \"Int\", \"indicator\": \"Red\"},\n]\n\ndata = (columns, rows)",
+  "report_type": "Script Report",
+  "roles": [
+   {
+    "role": "Administrator"
+   },
+   {
+    "role": "Super Admin"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-08-06 16:50:04.423867",
+  "module": "Accounts",
+  "name": "Yearly GST Report",
+  "prepared_report": 0,
+  "query": "SELECT\n    YEAR(si.posting_date) AS \"Year:Data:100\",\n\n    ROUND(SUM(si.net_total), 2) AS \"Taxable Value:Currency:150\",\n\n    ROUND(SUM(IFNULL(si.custom_cgst, 0)), 2) AS \"CGST:Currency:120\",\n\n    ROUND(SUM(IFNULL(si.custom_sgst, 0)), 2) AS \"SGST:Currency:120\",\n\n    ROUND(SUM(IFNULL(si.custom_total_gst, 0)), 2) AS \"Total GST:Currency:120\",\n\n    ROUND(SUM(si.grand_total), 2) AS \"Grand Total:Currency:150\"\n\nFROM `tabSales Invoice` si\n\nWHERE\n    si.docstatus = 1\n\nGROUP BY\n    YEAR(si.posting_date)\n\nORDER BY\n    YEAR(si.posting_date) DESC;",
+  "ref_doctype": "Sales Invoice",
+  "reference_report": null,
+  "report_name": "Yearly GST Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": "This Month",
+    "fieldname": "period",
+    "fieldtype": "Select",
+    "label": "Period",
+    "mandatory": 0,
+    "options": "Today\nThis Week\nThis Month\nLast Month\nThis Quarter\nThis Financial Year\nCustom",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": "frappe.query_reports[\"Bill-wise GST Slab Report\"] = {\n    onload: function(report) {\n        const period_filter = report.get_filter(\"period\");\n        if (period_filter) {\n            period_filter.df.onchange = function() {\n                apply_gst_period_dates(report, report.get_filter_value(\"period\"));\n            };\n            apply_gst_period_dates(report, report.get_filter_value(\"period\") || \"This Month\");\n        }\n    }\n};\n\nfunction apply_gst_period_dates(report, period) {\n    const today = frappe.datetime.get_today();\n    let from_date = today;\n    let to_date = today;\n\n    if (period === \"Today\") {\n        from_date = today;\n        to_date = today;\n    } else if (period === \"This Week\") {\n        from_date = frappe.datetime.week_start();\n        to_date = frappe.datetime.week_end();\n    } else if (period === \"This Month\") {\n        from_date = frappe.datetime.month_start();\n        to_date = frappe.datetime.month_end();\n    } else if (period === \"Last Month\") {\n        const last_month_end = frappe.datetime.add_days(frappe.datetime.month_start(), -1);\n        from_date = moment(last_month_end).startOf(\"month\").format(\"YYYY-MM-DD\");\n        to_date = last_month_end;\n    } else if (period === \"This Quarter\") {\n        from_date = frappe.datetime.quarter_start();\n        to_date = frappe.datetime.quarter_end();\n    } else if (period === \"This Financial Year\") {\n        const year = moment(today).year();\n        const month = moment(today).month() + 1;\n        const fy_start_year = month >= 4 ? year : year - 1;\n        from_date = `${fy_start_year}-04-01`;\n        to_date = `${fy_start_year + 1}-03-31`;\n    } else {\n        return;\n    }\n\n    report.set_filter_value(\"from_date\", from_date);\n    report.set_filter_value(\"to_date\", to_date);\n}\n",
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-11-30 20:00:41.791159",
+  "module": "Accounts",
+  "name": "Bill-wise GST Slab Report",
+  "prepared_report": 0,
+  "query": "\nSELECT\n    si.posting_date AS \"Date:Date:100\",\n    si.name AS \"Bill No:Link/Sales Invoice:150\",\n    si.customer_name AS \"Patient / Customer:Data:180\",\n    ROUND(SUM(CASE WHEN t.gst_pct = 0 THEN t.net_amt ELSE 0 END), 2) AS \"0%% Taxable:Currency:110\",\n    ROUND(SUM(CASE WHEN t.gst_pct = 5 THEN t.net_amt ELSE 0 END), 2) AS \"5%% Taxable:Currency:110\",\n    ROUND(SUM(CASE WHEN t.gst_pct = 5 THEN t.cgst_amt ELSE 0 END), 2) AS \"5%% CGST:Currency:95\",\n    ROUND(SUM(CASE WHEN t.gst_pct = 5 THEN t.sgst_amt ELSE 0 END), 2) AS \"5%% SGST:Currency:95\",\n    ROUND(SUM(CASE WHEN t.gst_pct = 12 THEN t.net_amt ELSE 0 END), 2) AS \"12%% Taxable:Currency:115\",\n    ROUND(SUM(CASE WHEN t.gst_pct = 12 THEN t.cgst_amt ELSE 0 END), 2) AS \"12%% CGST:Currency:100\",\n    ROUND(SUM(CASE WHEN t.gst_pct = 12 THEN t.sgst_amt ELSE 0 END), 2) AS \"12%% SGST:Currency:100\",\n    ROUND(SUM(CASE WHEN t.gst_pct = 18 THEN t.net_amt ELSE 0 END), 2) AS \"18%% Taxable:Currency:115\",\n    ROUND(SUM(CASE WHEN t.gst_pct = 18 THEN t.cgst_amt ELSE 0 END), 2) AS \"18%% CGST:Currency:100\",\n    ROUND(SUM(CASE WHEN t.gst_pct = 18 THEN t.sgst_amt ELSE 0 END), 2) AS \"18%% SGST:Currency:100\",\n    ROUND(SUM(t.cgst_amt + t.sgst_amt), 2) AS \"Total GST:Currency:110\",\n    ROUND(MAX(si.grand_total), 2) AS \"Bill Total:Currency:120\"\nFROM `tabSales Invoice` si\nINNER JOIN (\n    SELECT\n        sii.parent,\n        sii.base_net_amount AS net_amt,\n        ROUND(\n            CASE\n                WHEN (COALESCE(sii.custom_cgst_, 0) + COALESCE(sii.custom_sgst_, 0)) > 0\n                    THEN (COALESCE(sii.custom_cgst_, 0) + COALESCE(sii.custom_sgst_, 0))\n                WHEN sii.base_net_amount > 0 AND (COALESCE(sii.custom_cgst_amount, 0) + COALESCE(sii.custom_sgst_amount, 0)) > 0\n                    THEN ((COALESCE(sii.custom_cgst_amount, 0) + COALESCE(sii.custom_sgst_amount, 0)) / sii.base_net_amount) * 100\n                WHEN sii.item_tax_rate LIKE '%%%%\"Output CGST - SH\": 9%%%%' OR sii.item_tax_rate LIKE '%%%%\"Output SGST - SH\": 9%%%%'\n                    THEN 18\n                WHEN sii.item_tax_rate LIKE '%%%%\"Output CGST - SH\": 6%%%%' OR sii.item_tax_rate LIKE '%%%%\"Output SGST - SH\": 6%%%%'\n                    THEN 12\n                WHEN sii.item_tax_rate LIKE '%%%%\"Output CGST - SH\": 2.5%%%%' OR sii.item_tax_rate LIKE '%%%%\"Output SGST - SH\": 2.5%%%%'\n                    THEN 5\n                ELSE 0\n            END, 0\n        ) AS gst_pct,\n        CASE\n            WHEN COALESCE(sii.custom_cgst_amount, 0) > 0 THEN sii.custom_cgst_amount\n            WHEN COALESCE(sii.custom_cgst_, 0) > 0 THEN sii.base_net_amount * sii.custom_cgst_ / 100\n            WHEN sii.item_tax_rate LIKE '%%%%\"Output CGST - SH\": 9%%%%' THEN sii.base_net_amount * 0.09\n            WHEN sii.item_tax_rate LIKE '%%%%\"Output CGST - SH\": 6%%%%' THEN sii.base_net_amount * 0.06\n            WHEN sii.item_tax_rate LIKE '%%%%\"Output CGST - SH\": 2.5%%%%' THEN sii.base_net_amount * 0.025\n            ELSE 0\n        END AS cgst_amt,\n        CASE\n            WHEN COALESCE(sii.custom_sgst_amount, 0) > 0 THEN sii.custom_sgst_amount\n            WHEN COALESCE(sii.custom_sgst_, 0) > 0 THEN sii.base_net_amount * sii.custom_sgst_ / 100\n            WHEN sii.item_tax_rate LIKE '%%%%\"Output SGST - SH\": 9%%%%' THEN sii.base_net_amount * 0.09\n            WHEN sii.item_tax_rate LIKE '%%%%\"Output SGST - SH\": 6%%%%' THEN sii.base_net_amount * 0.06\n            WHEN sii.item_tax_rate LIKE '%%%%\"Output SGST - SH\": 2.5%%%%' THEN sii.base_net_amount * 0.025\n            ELSE 0\n        END AS sgst_amt\n    FROM `tabSales Invoice Item` sii\n) t ON t.parent = si.name\nWHERE\n    si.docstatus = 1\n    AND si.posting_date BETWEEN COALESCE(NULLIF(%(from_date)s, ''), '2000-01-01') AND COALESCE(NULLIF(%(to_date)s, ''), '2099-12-31')\nGROUP BY\n    si.name, si.posting_date, si.customer_name\nORDER BY\n    si.posting_date DESC, si.name DESC\n",
+  "ref_doctype": "Sales Invoice",
+  "reference_report": null,
+  "report_name": "Bill-wise GST Slab Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Patient"
+   },
+   {
+    "role": "Nursing Staff"
+   },
+   {
+    "role": "Super Admin"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 1,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": "",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": "",
+    "fieldname": "company",
+    "fieldtype": "Link",
+    "label": "Company",
+    "mandatory": 0,
+    "options": "Company",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "",
+    "fieldname": "gst_slab",
+    "fieldtype": "Select",
+    "label": "GST Slab (%)",
+    "mandatory": 0,
+    "options": "\n0\n5\n12\n18",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "0",
+    "fieldname": "show_bills",
+    "fieldtype": "Check",
+    "label": "Show Linked Bills",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": "frappe.query_reports[\"GST Sales Summary\"] = {\n    onload: function(report) {\n        const from_filter = report.get_filter(\"from_date\");\n        if (from_filter && !from_filter.get_value()) {\n            from_filter.set_value(frappe.datetime.month_start());\n        }\n        const company_filter = report.get_filter(\"company\");\n        if (company_filter && !company_filter.get_value()) {\n            company_filter.set_value(frappe.defaults.get_user_default(\"Company\") || \"Selvi Hospital\");\n        }\n        if (!document.getElementById(\"gst-sales-summary-ui-fix\")) {\n            const style = document.createElement(\"style\");\n            style.id = \"gst-sales-summary-ui-fix\";\n            style.textContent = `\n                [data-page-route=\"query-report/GST Sales Summary\"] .report-summary {\n                    display: grid !important;\n                    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;\n                    gap: 10px !important;\n                    padding: 12px 14px !important;\n                }\n                [data-page-route=\"query-report/GST Sales Summary\"] .report-summary .summary-item {\n                    min-width: 0 !important;\n                    padding: 6px 8px !important;\n                }\n                [data-page-route=\"query-report/GST Sales Summary\"] .report-summary .summary-value {\n                    font-size: 16px !important;\n                    white-space: nowrap !important;\n                    overflow: visible !important;\n                    text-overflow: unset !important;\n                }\n                [data-page-route=\"query-report/GST Sales Summary\"] .report-summary .summary-label {\n                    font-size: 11px !important;\n                    white-space: nowrap !important;\n                }\n            `;\n            document.head.appendChild(style);\n        }\n        if (!window._gst_summary_route_guard) {\n            window._gst_summary_route_guard = true;\n            frappe.router.on(\"change\", () => {\n                const route = frappe.get_route_str();\n                if (route !== \"query-report/GST Sales Summary\") {\n                    $(\".report-summary\").empty().hide();\n                }\n            });\n        }\n    }\n};\n",
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-12-17 13:44:11.219536",
+  "module": "Accounts",
+  "name": "GST Sales Summary",
+  "prepared_report": 0,
+  "query": "\nSELECT\n    MIN(si.name) AS \"Start Bill No:Link/Sales Invoice:160\",\n    MAX(si.name) AS \"End Bill No:Link/Sales Invoice:160\",\n    ROUND(IFNULL(sii.custom_cgst_, 0) + IFNULL(sii.custom_sgst_, 0), 2) AS \"TAX:Float:100\",\n    ROUND(SUM(IFNULL(sii.base_net_amount, 0)), 2) AS \"Bill Amount:Currency:150\",\n    ROUND(SUM(\n        CASE\n            WHEN IFNULL(sii.custom_total_gst, 0) > 0 THEN sii.custom_total_gst\n            ELSE IFNULL(sii.base_net_amount, 0) * ((IFNULL(sii.custom_cgst_, 0) + IFNULL(sii.custom_sgst_, 0)) / 100.0)\n        END\n    ), 2) AS \"Tax Amount:Currency:150\"\nFROM `tabSales Invoice Item` sii\nINNER JOIN `tabSales Invoice` si ON si.name = sii.parent\nWHERE si.docstatus = 1\n  AND si.posting_date BETWEEN %(from_date)s AND %(to_date)s\nGROUP BY ROUND(IFNULL(sii.custom_cgst_, 0) + IFNULL(sii.custom_sgst_, 0), 2)\nORDER BY `TAX:Float:100` ASC;\n",
+  "ref_doctype": "Sales Invoice",
+  "reference_report": null,
+  "report_name": "GST Sales Summary",
+  "report_script": "from_date = filters.get(\"from_date\")\nto_date = filters.get(\"to_date\")\ncompany = filters.get(\"company\")\ngst_slab_filter = filters.get(\"gst_slab\")\nshow_bills = frappe.utils.cint(filters.get(\"show_bills\"))\n\nconds = [\"si.docstatus = 1\"]\nparams = {}\nif from_date:\n    conds.append(\"si.posting_date >= %(from_date)s\")\n    params[\"from_date\"] = from_date\nif to_date:\n    conds.append(\"si.posting_date <= %(to_date)s\")\n    params[\"to_date\"] = to_date\nif company:\n    conds.append(\"si.company = %(company)s\")\n    params[\"company\"] = company\n\nconditions = \" AND \".join(conds)\n\nbill_bounds = frappe.db.sql(f\"\"\"\n    SELECT MIN(si.name) AS start_bill, MAX(si.name) AS end_bill\n    FROM `tabSales Invoice` si\n    WHERE {conditions}\n\"\"\", params, as_dict=True)\n\nstart_bill = (bill_bounds[0].get(\"start_bill\") or \"-\") if bill_bounds else \"-\"\nend_bill = (bill_bounds[0].get(\"end_bill\") or \"-\") if bill_bounds else \"-\"\n\ndef short_bill(b):\n    if not b or b == \"-\":\n        return \"-\"\n    parts = b.split(\"-\")\n    return parts[-1] if len(parts) >= 2 else b\n\nbill_range_display = f\"{short_bill(start_bill)} → {short_bill(end_bill)}\" if start_bill != \"-\" else \"-\"\n\nrows = frappe.db.sql(f\"\"\"\n    SELECT\n        si.name AS invoice_no,\n        si.posting_date AS posting_date,\n        si.customer_name AS customer_name,\n        sii.item_code AS item_code,\n        sii.item_name AS item_name,\n        sii.batch_no AS batch_no,\n        IFNULL(sii.qty, 0) AS qty,\n        IFNULL(sii.base_net_amount, 0) AS net_amount,\n        IFNULL(sii.custom_cgst_, 0) AS custom_cgst,\n        IFNULL(sii.custom_sgst_, 0) AS custom_sgst,\n        IFNULL(sii.custom_cgst_amount, 0) AS cgst_amt_field,\n        IFNULL(sii.custom_sgst_amount, 0) AS sgst_amt_field,\n        IFNULL(sii.custom_total_gst, 0) AS row_gst,\n        IFNULL(sii.item_tax_rate, '') AS item_tax_rate\n    FROM `tabSales Invoice Item` sii\n    INNER JOIN `tabSales Invoice` si ON si.name = sii.parent\n    WHERE {conditions}\n    ORDER BY si.posting_date DESC, si.name DESC\n\"\"\", params, as_dict=True)\n\nslab_totals = {\n    0: {\"bill_amount\": 0.0, \"cgst\": 0.0, \"sgst\": 0.0, \"tax_amount\": 0.0, \"invoices\": set(), \"item_count\": 0},\n    5: {\"bill_amount\": 0.0, \"cgst\": 0.0, \"sgst\": 0.0, \"tax_amount\": 0.0, \"invoices\": set(), \"item_count\": 0},\n    12: {\"bill_amount\": 0.0, \"cgst\": 0.0, \"sgst\": 0.0, \"tax_amount\": 0.0, \"invoices\": set(), \"item_count\": 0},\n    18: {\"bill_amount\": 0.0, \"cgst\": 0.0, \"sgst\": 0.0, \"tax_amount\": 0.0, \"invoices\": set(), \"item_count\": 0},\n}\n\nfiltered_items = []\n\nfor r in rows:\n    net_amt = frappe.utils.flt(r.net_amount)\n    c_pct = frappe.utils.flt(r.custom_cgst)\n    s_pct = frappe.utils.flt(r.custom_sgst)\n    c_amt = frappe.utils.flt(r.cgst_amt_field)\n    s_amt = frappe.utils.flt(r.sgst_amt_field)\n    tax_json = r.item_tax_rate or \"\"\n\n    if (c_pct + s_pct) > 0:\n        rate = int(round(c_pct + s_pct))\n    elif net_amt > 0 and (c_amt + s_amt) > 0:\n        rate = int(round(((c_amt + s_amt) / net_amt) * 100.0))\n    elif '\"Output CGST - SH\": 9' in tax_json or '\"Output SGST - SH\": 9' in tax_json:\n        rate = 18\n    elif '\"Output CGST - SH\": 6' in tax_json or '\"Output SGST - SH\": 6' in tax_json:\n        rate = 12\n    elif '\"Output CGST - SH\": 2.5' in tax_json or '\"Output SGST - SH\": 2.5' in tax_json:\n        rate = 5\n    else:\n        rate = 0\n\n    if rate not in slab_totals:\n        slab_totals[rate] = {\"bill_amount\": 0.0, \"cgst\": 0.0, \"sgst\": 0.0, \"tax_amount\": 0.0, \"invoices\": set(), \"item_count\": 0}\n\n    if c_amt == 0 and rate > 0:\n        c_amt = net_amt * ((rate / 2.0) / 100.0)\n    if s_amt == 0 and rate > 0:\n        s_amt = net_amt * ((rate / 2.0) / 100.0)\n\n    gst_amt = frappe.utils.flt(r.row_gst) if frappe.utils.flt(r.row_gst) > 0 else (c_amt + s_amt)\n\n    slab = slab_totals[rate]\n    slab[\"bill_amount\"] = slab[\"bill_amount\"] + net_amt\n    slab[\"cgst\"] = slab[\"cgst\"] + c_amt\n    slab[\"sgst\"] = slab[\"sgst\"] + s_amt\n    slab[\"tax_amount\"] = slab[\"tax_amount\"] + gst_amt\n    slab[\"invoices\"].add(r.invoice_no)\n    slab[\"item_count\"] = slab[\"item_count\"] + 1\n\n    if not gst_slab_filter or str(rate) == str(gst_slab_filter):\n        filtered_items.append({\n            \"posting_date\": r.posting_date,\n            \"invoice_no\": r.invoice_no,\n            \"customer_name\": r.customer_name,\n            \"item_code\": r.item_code,\n            \"batch_no\": r.batch_no,\n            \"tax_rate\": rate,\n            \"qty\": frappe.utils.flt(r.qty, 2),\n            \"bill_amount\": round(net_amt, 2),\n            \"cgst_amount\": round(c_amt, 2),\n            \"sgst_amount\": round(s_amt, 2),\n            \"tax_amount\": round(gst_amt, 2),\n            \"gross_amount\": round(net_amt + gst_amt, 2),\n        })\n\nordered_slabs = sorted(slab_totals.keys())\nchart_labels = [\"No GST (0%)\" if s == 0 else f\"{s}% GST\" for s in ordered_slabs]\nchart = {\n    \"data\": {\n        \"labels\": chart_labels,\n        \"datasets\": [\n            {\"name\": \"Taxable Value\", \"values\": [round(slab_totals[s][\"bill_amount\"], 2) for s in ordered_slabs]},\n            {\"name\": \"Total GST\", \"values\": [round(slab_totals[s][\"tax_amount\"], 2) for s in ordered_slabs]},\n        ],\n    },\n    \"type\": \"bar\",\n    \"height\": 240,\n    \"colors\": [\"#2490ef\", \"#29cd42\"],\n}\n\ntotal_tax = 0.0\nfor s in ordered_slabs:\n    total_tax = total_tax + slab_totals[s][\"tax_amount\"]\n\nreport_summary = [\n    {\"value\": round(total_tax, 2), \"label\": \"Total GST Collected\", \"datatype\": \"Currency\", \"indicator\": \"Purple\"},\n    {\"value\": bill_range_display, \"label\": \"Bill Range\", \"datatype\": \"Data\", \"indicator\": \"DarkBlue\"},\n]\n\nif show_bills:\n    columns = [\n        {\"label\": \"Date\", \"fieldname\": \"posting_date\", \"fieldtype\": \"Date\", \"width\": 95},\n        {\"label\": \"Sales Invoice\", \"fieldname\": \"invoice_no\", \"fieldtype\": \"Link\", \"options\": \"Sales Invoice\", \"width\": 170},\n        {\"label\": \"Patient / Customer\", \"fieldname\": \"customer_name\", \"fieldtype\": \"Data\", \"width\": 155},\n        {\"label\": \"Item\", \"fieldname\": \"item_code\", \"fieldtype\": \"Link\", \"options\": \"Item\", \"width\": 150},\n        {\"label\": \"Batch No\", \"fieldname\": \"batch_no\", \"fieldtype\": \"Link\", \"options\": \"Batch\", \"width\": 110},\n        {\"label\": \"GST %\", \"fieldname\": \"tax_rate\", \"fieldtype\": \"Int\", \"width\": 65},\n        {\"label\": \"Qty\", \"fieldname\": \"qty\", \"fieldtype\": \"Float\", \"width\": 65},\n        {\"label\": \"Taxable Amt\", \"fieldname\": \"bill_amount\", \"fieldtype\": \"Currency\", \"width\": 115},\n        {\"label\": \"CGST\", \"fieldname\": \"cgst_amount\", \"fieldtype\": \"Currency\", \"width\": 95},\n        {\"label\": \"SGST\", \"fieldname\": \"sgst_amount\", \"fieldtype\": \"Currency\", \"width\": 95},\n        {\"label\": \"Total GST\", \"fieldname\": \"tax_amount\", \"fieldtype\": \"Currency\", \"width\": 100},\n    ]\n    rows_out = filtered_items\nelse:\n    columns = [\n        {\"label\": \"GST Slab\", \"fieldname\": \"gst_slab_label\", \"fieldtype\": \"Data\", \"width\": 100},\n        {\"label\": \"Start Bill No\", \"fieldname\": \"start_bill_no\", \"fieldtype\": \"Link\", \"options\": \"Sales Invoice\", \"width\": 175},\n        {\"label\": \"End Bill No\", \"fieldname\": \"end_bill_no\", \"fieldtype\": \"Link\", \"options\": \"Sales Invoice\", \"width\": 175},\n        {\"label\": \"Bills\", \"fieldname\": \"bill_count\", \"fieldtype\": \"Int\", \"width\": 70},\n        {\"label\": \"Items\", \"fieldname\": \"item_count\", \"fieldtype\": \"Int\", \"width\": 70},\n        {\"label\": \"Taxable Value\", \"fieldname\": \"bill_amount\", \"fieldtype\": \"Currency\", \"width\": 125},\n        {\"label\": \"CGST\", \"fieldname\": \"cgst_amount\", \"fieldtype\": \"Currency\", \"width\": 105},\n        {\"label\": \"SGST\", \"fieldname\": \"sgst_amount\", \"fieldtype\": \"Currency\", \"width\": 105},\n        {\"label\": \"Total GST\", \"fieldname\": \"tax_amount\", \"fieldtype\": \"Currency\", \"width\": 110},\n    ]\n    rows_out = []\n    for rate in ordered_slabs:\n        if gst_slab_filter and str(rate) != str(gst_slab_filter):\n            continue\n        s = slab_totals[rate]\n        invs = s[\"invoices\"]\n        b_amt = round(s[\"bill_amount\"], 2)\n        c_amt = round(s[\"cgst\"], 2)\n        sg_amt = round(s[\"sgst\"], 2)\n        t_amt = round(s[\"tax_amount\"], 2)\n        rows_out.append({\n            \"gst_slab_label\": \"No GST (0%)\" if rate == 0 else f\"{rate}% GST\",\n            \"start_bill_no\": min(invs) if invs else None,\n            \"end_bill_no\": max(invs) if invs else None,\n            \"bill_count\": len(invs),\n            \"item_count\": s[\"item_count\"],\n            \"bill_amount\": b_amt,\n            \"cgst_amount\": c_amt,\n            \"sgst_amount\": sg_amt,\n            \"tax_amount\": t_amt,\n            \"gross_amount\": round(b_amt + t_amt, 2),\n        })\n\ndata = (columns, rows_out, None, chart, report_summary)\n",
+  "report_type": "Script Report",
+  "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Patient"
+   },
+   {
+    "role": "Nursing Staff"
+   },
+   {
+    "role": "Super Admin"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-08-06 16:47:15.755417",
+  "module": "Accounts",
+  "name": "Monthly GST Report",
+  "prepared_report": 0,
+  "query": "SELECT\r\n    CONCAT(MONTHNAME(si.posting_date), ' ', YEAR(si.posting_date)) AS \"Month:Data:150\",\r\n\r\n    ROUND(SUM(si.net_total), 2) AS \"Taxable Value:Currency:150\",\r\n\r\n    ROUND(SUM(IFNULL(si.custom_cgst, 0)), 2) AS \"CGST:Currency:120\",\r\n\r\n    ROUND(SUM(IFNULL(si.custom_sgst, 0)), 2) AS \"SGST:Currency:120\",\r\n\r\n    ROUND(SUM(IFNULL(si.custom_total_gst, 0)), 2) AS \"Total GST:Currency:120\",\r\n\r\n    ROUND(SUM(si.grand_total), 2) AS \"Grand Total:Currency:150\"\r\n\r\nFROM `tabSales Invoice` si\r\n\r\nWHERE\r\n    si.docstatus = 1\r\n\r\nGROUP BY\r\n    YEAR(si.posting_date),\r\n    MONTH(si.posting_date)\r\n\r\nORDER BY\r\n    YEAR(si.posting_date) DESC,\r\n    MONTH(si.posting_date) DESC;",
+  "ref_doctype": "Sales Invoice",
+  "reference_report": null,
+  "report_name": "Monthly GST Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts User"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disable_prepared_report_automation": 0,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "doctype_to_sync": [],
+  "filters": [
+   {
+    "default": "",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": "",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 0,
+    "options": null,
+    "wildcard_filter": 0
+   },
+   {
+    "default": "All",
+    "fieldname": "payment_status",
+    "fieldtype": "Select",
+    "label": "Status",
+    "mandatory": 0,
+    "options": "All\nPaid\nUnpaid",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": "frappe.query_reports[\"Consolidated Sales Summary\"] = {\n    get_datatable_options(options) {\n        return Object.assign(options, {\n            layout: \"fluid\",\n            dynamicRowHeight: false\n        });\n    },\n    onload(report) {\n        if (!window._selvi_url_banner_observer) {\n            window._selvi_url_banner_observer = new MutationObserver(() => {\n                const path = decodeURIComponent(window.location.pathname || \"\");\n                document.querySelectorAll(\"[data-selvi-report]\").forEach(el => {\n                    const owner = el.getAttribute(\"data-selvi-report\");\n                    if (!path.endsWith(\"/query-report/\" + owner)) {\n                        el.remove();\n                    }\n                });\n            });\n            window._selvi_url_banner_observer.observe(document.body, { childList: true, subtree: true });\n        }\n        if (!window._selvi_css_route_cleanup_bound && frappe.router && typeof frappe.router.on === \"function\") {\n            window._selvi_css_route_cleanup_bound = true;\n            frappe.router.on(\"change\", () => {\n                const curPath = decodeURIComponent(window.location.pathname || \"\");\n                if (!curPath.endsWith(\"/query-report/Consolidated Sales Summary\")) {\n                    $(\".selvi-consolidated-stats-wrap\").remove();\n                }\n            });\n        }\n\n        report.set_filter_value(\"from_date\", \"\");\n        report.set_filter_value(\"to_date\", \"\");\n\n        const from_f = report.get_filter(\"from_date\");\n        if (from_f && from_f.$input) {\n            from_f.$input.on(\"change\", function () {\n                const fd = report.get_filter_value(\"from_date\");\n                const td = report.get_filter_value(\"to_date\");\n                if (fd && !td) {\n                    report.set_filter_value(\"to_date\", fd);\n                }\n            });\n        }\n\n        report.page.add_inner_button(__(\"Today\"), async () => {\n            const today = frappe.datetime.get_today();\n            await report.set_filter_value(\"from_date\", today);\n            await report.set_filter_value(\"to_date\", today);\n            await report.set_filter_value(\"payment_status\", \"All\");\n            report.refresh();\n        });\n\n        report.page.add_inner_button(__(\"Clear Filters\"), async () => {\n            await report.set_filter_value(\"from_date\", \"\");\n            await report.set_filter_value(\"to_date\", \"\");\n            await report.set_filter_value(\"payment_status\", \"All\");\n            report.refresh();\n        });\n\n        this.render_accounts_cards(report);\n    },\n    after_datatable_render(datatable) {\n        if (datatable && typeof datatable.setDimensions === \"function\") {\n            setTimeout(() => datatable.setDimensions(), 50);\n        }\n        if (frappe.query_report && frappe.query_report.report_name === \"Consolidated Sales Summary\") {\n            this.render_accounts_cards(frappe.query_report);\n        } else {\n            $(\".selvi-consolidated-stats-wrap\").remove();\n        }\n    },\n    render_accounts_cards(report) {\n        if (!report || report.report_name !== \"Consolidated Sales Summary\") {\n            $(\".selvi-consolidated-stats-wrap\").remove();\n            return;\n        }\n        const curPath = decodeURIComponent(window.location.pathname || \"\");\n        if (!curPath.endsWith(\"/query-report/Consolidated Sales Summary\")) {\n            $(\".selvi-consolidated-stats-wrap\").remove();\n            return;\n        }\n        if (!report.page) return;\n        const $container = $(report.page.main || report.page.wrapper);\n        if (!$container.length) return;\n\n        const from_date = typeof report.get_filter_value === \"function\" ? report.get_filter_value(\"from_date\") : null;\n        const to_date = typeof report.get_filter_value === \"function\" ? report.get_filter_value(\"to_date\") : null;\n\n        const formatINR = (val) => \"\\u20b9 \" + Number(val || 0).toLocaleString(\"en-IN\", {\n            minimumFractionDigits: 2,\n            maximumFractionDigits: 2\n        });\n\n        const row0 = (report.data && report.data[0]) || {};\n\n        frappe.call({\n            method: \"selvi_hospital.events.accounts_summary_cards.get_accounts_dashboard_stats\",\n            args: { from_date: from_date, to_date: to_date },\n            callback: function (r) {\n                const curPath = decodeURIComponent(window.location.pathname || \"\");\n                if (!curPath.endsWith(\"/query-report/Consolidated Sales Summary\")) {\n                    $(\".selvi-consolidated-stats-wrap\").remove();\n                    return;\n                }\n\n                const d = r.message;\n                if (!d) return;\n\n                $container.find(\".selvi-consolidated-stats-wrap\").remove();\n                $container.find(\".report-summary\").hide();\n\n                const totalBills = Number(row0.total_bills || 0);\n                const cashFloat = Number(row0.cash_float || 0);\n                const totalSales = Number(row0.total_sales || 0);\n                const netSalesOnly = Math.max(totalSales - cashFloat, 0);\n                const avgBill = totalBills > 0 ? netSalesOnly / totalBills : 0;\n                const displayTotalIncome = Number(d.total_income || 0) + (cashFloat > 0 ? cashFloat : 0);\n                const billedTotal = Number(d.outgoing_bills || 0);\n                const receivedTotal = Number(d.incoming_payment || 0);\n                const pendingReceivable = Math.max(billedTotal - receivedTotal, 0);\n                const collectionRate = billedTotal > 0 ? Math.min((receivedTotal / billedTotal) * 100, 100).toFixed(1) : \"0.0\";\n\n                const mopList = Array.isArray(d.mode_of_payment_breakdown) ? d.mode_of_payment_breakdown : [];\n                let mopRowsHtml = \"\";\n                if (mopList.length) {\n                    for (let i = 0; i < mopList.length; i++) {\n                        const m = mopList[i];\n                        const borderCss = i < mopList.length - 1 ? \"border-bottom:1px solid #f1f5f9;\" : \"\";\n                        const labelName = frappe.utils.escape_html(m.mode_of_payment || \"\");\n                        const cnt = Number(m.txn_count || 0);\n                        const isDigital = labelName === \"GPay\" || labelName === \"Paytm\";\n                        const pillStyle = isDigital\n                            ? \"background:#eff6ff;color:#1d4ed8;border:1px solid #dbeafe;\"\n                            : \"background:#f8fafc;color:#475569;border:1px solid #e2e8f0;\";\n                        mopRowsHtml += `\n                            <div style=\"display:flex;justify-content:space-between;align-items:center;padding:7px 0;${borderCss}font-size:12.5px;gap:8px;\">\n                                <div style=\"display:flex;align-items:center;gap:6px;min-width:0;\">\n                                    <span style=\"color:#1e293b;font-weight:600;white-space:nowrap;\">${labelName}</span>\n                                    <span style=\"${pillStyle}font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;line-height:1.4;\">${cnt}</span>\n                                </div>\n                                <strong style=\"color:#0f172a;white-space:nowrap;\">${formatINR(m.amount)}</strong>\n                            </div>\n                        `;\n                    }\n                } else {\n                    mopRowsHtml = `<div style=\"padding:10px 0;font-size:12px;color:#94a3b8;\">No payments recorded</div>`;\n                }\n\n\n                const advList = Array.isArray(d.ip_advance_breakdown) ? d.ip_advance_breakdown : [\n                    { mode_of_payment: \"Cash\", txn_count: 0, amount: 0 },\n                    { mode_of_payment: \"GPay\", txn_count: 0, amount: 0 },\n                    { mode_of_payment: \"Paytm\", txn_count: 0, amount: 0 }\n                ];\n                let advRowsHtml = \"\";\n                for (let i = 0; i < advList.length; i++) {\n                    const m = advList[i];\n                    const borderCss = i < advList.length - 1 ? \"border-bottom:1px solid #f1f5f9;\" : \"\";\n                    const labelName = frappe.utils.escape_html(m.mode_of_payment || \"\");\n                    const cnt = Number(m.txn_count || 0);\n                    const isDigital = labelName === \"GPay\" || labelName === \"Paytm\";\n                    const pillStyle = isDigital\n                        ? \"background:#eff6ff;color:#1d4ed8;border:1px solid #dbeafe;\"\n                        : \"background:#f8fafc;color:#475569;border:1px solid #e2e8f0;\";\n                    advRowsHtml += `\n                        <div style=\"display:flex;justify-content:space-between;align-items:center;padding:7px 0;${borderCss}font-size:12.5px;gap:8px;\">\n                            <div style=\"display:flex;align-items:center;gap:6px;min-width:0;\">\n                                <span style=\"color:#1e293b;font-weight:600;white-space:nowrap;\">${labelName}</span>\n                                <span style=\"${pillStyle}font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;line-height:1.4;\">${cnt}</span>\n                            </div>\n                            <strong style=\"color:#0f172a;white-space:nowrap;\">${formatINR(m.amount)}</strong>\n                        </div>\n                    `;\n                }\n\n\n                const renderMopRows = (list) => {\n                    const items = Array.isArray(list) && list.length ? list : [\n                        { mode_of_payment: \"Cash\", txn_count: 0, amount: 0 },\n                        { mode_of_payment: \"GPay\", txn_count: 0, amount: 0 },\n                        { mode_of_payment: \"Paytm\", txn_count: 0, amount: 0 }\n                    ];\n                    let out = \"\";\n                    for (let i = 0; i < items.length; i++) {\n                        const m = items[i];\n                        const borderCss = i < items.length - 1 ? \"border-bottom:1px solid #f1f5f9;\" : \"\";\n                        const labelName = frappe.utils.escape_html(m.mode_of_payment || \"\");\n                        const cnt = Number(m.txn_count || 0);\n                        const isDigital = labelName === \"GPay\" || labelName === \"Paytm\";\n                        const pillStyle = isDigital\n                            ? \"background:#eff6ff;color:#1d4ed8;border:1px solid #dbeafe;\"\n                            : \"background:#f8fafc;color:#475569;border:1px solid #e2e8f0;\";\n                        out += `\n                            <div style=\"display:flex;justify-content:space-between;align-items:center;padding:6px 0;${borderCss}font-size:12.5px;gap:8px;\">\n                                <div style=\"display:flex;align-items:center;gap:6px;min-width:0;\">\n                                    <span style=\"color:#1e293b;font-weight:600;white-space:nowrap;\">${labelName}</span>\n                                    <span style=\"${pillStyle}font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;line-height:1.4;\">${cnt}</span>\n                                </div>\n                                <strong style=\"color:#0f172a;white-space:nowrap;\">${formatINR(m.amount)}</strong>\n                            </div>\n                        `;\n                    }\n                    return out;\n                };\n\n                const opRowsHtml = renderMopRows(d.op_payment_breakdown || d.mode_of_payment_breakdown);\n                const ipRowsHtml = renderMopRows(d.ip_payment_breakdown);\n                const ipAdvList = Array.isArray(d.ip_advance_only_breakdown) ? d.ip_advance_only_breakdown : (Array.isArray(d.ip_advance_breakdown) ? d.ip_advance_breakdown : []);\n                const ipAdvTotal = ipAdvList.reduce((s, x) => s + Number(x.amount || 0), 0);\n                const ipAdvRowsHtml = renderMopRows(ipAdvList);\n\n                const kpiCardStyle = \"background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 15px;box-shadow:0 1px 2px rgba(15,23,42,0.04);\";\n                const panelStyle = \"background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:13px 15px;box-shadow:0 1px 2px rgba(15,23,42,0.04);\";\n\n                const html = `\n                    <div class=\"selvi-consolidated-stats-wrap\" data-selvi-report=\"Consolidated Sales Summary\" style=\"margin:10px 15px 12px;font-variant-numeric:tabular-nums;\">\n                        <div style=\"display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px;\">\n                            <div style=\"${kpiCardStyle}border-top:3px solid #2563eb;\">\n                                <div style=\"display:flex;justify-content:space-between;align-items:center;\">\n                                    <span style=\"font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;\">Total Sales Income</span>\n                                    <span style=\"font-size:11px;color:#2563eb;background:#eff6ff;padding:1px 7px;border-radius:999px;font-weight:600;\">Net Sales</span>\n                                </div>\n                                <div style=\"font-size:19px;font-weight:700;color:#0f172a;margin:6px 0 8px;\">${formatINR(displayTotalIncome)}</div>\n                                <div style=\"font-size:11.5px;color:#64748b;border-top:1px solid #f1f5f9;padding-top:6px;display:flex;justify-content:space-between;\">\n                                    <span>Gross Billed</span>\n                                    <strong style=\"color:#334155;\">${formatINR(billedTotal)}</strong>\n                                </div>\n                            </div>\n\n                            <div style=\"${kpiCardStyle}border-top:3px solid #0d9488;\">\n                                <div style=\"display:flex;justify-content:space-between;align-items:center;\">\n                                    <span style=\"font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;\">Collections Received</span>\n                                    <span style=\"font-size:11px;color:#0f766e;background:#f0fdfa;padding:1px 7px;border-radius:999px;font-weight:600;\">${collectionRate}%</span>\n                                </div>\n                                <div style=\"font-size:19px;font-weight:700;color:#0f172a;margin:6px 0 8px;\">${formatINR(receivedTotal)}</div>\n                                <div style=\"font-size:11.5px;color:#64748b;border-top:1px solid #f1f5f9;padding-top:6px;display:flex;justify-content:space-between;\">\n                                    <span>Collected Share</span>\n                                    <strong style=\"color:#0f766e;\">${collectionRate}% of Billed</strong>\n                                </div>\n                            </div>\n\n                            <div class=\"selvi-pending-receivable-card\" title=\"Click to view Unpaid / Overdue Sales Invoices\" style=\"${kpiCardStyle}border-top:3px solid #d97706;cursor:pointer;transition:transform 0.1s ease;\">\n                                <div style=\"display:flex;justify-content:space-between;align-items:center;\">\n                                    <span style=\"font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;\">Pending Receivable</span>\n                                    <span style=\"font-size:11px;color:#b45309;background:#fffbeb;padding:1px 7px;border-radius:999px;font-weight:600;\">Due</span>\n                                </div>\n                                <div style=\"font-size:19px;font-weight:700;color:#b45309;margin:6px 0 8px;\">${formatINR(pendingReceivable)}</div>\n                                <div style=\"font-size:11.5px;color:#64748b;border-top:1px solid #f1f5f9;padding-top:6px;display:flex;justify-content:space-between;\">\n                                    <span>Total Bills</span>\n                                    <strong style=\"color:#334155;\">${totalBills}</strong>\n                                </div>\n                            </div>\n                        </div>\n\n                        <div style=\"display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;\">\n                            <div style=\"${panelStyle}display:flex;flex-direction:column;\">\n                                <div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;\">\n                                    <span style=\"font-size:12px;font-weight:700;color:#1e293b;\">Department Sales Breakdown</span>\n                                    <span style=\"font-size:11px;color:#64748b;\">By Item Group</span>\n                                </div>\n                                <div id=\"selvi-dept-bar-chart\"></div>\n                            </div>\n\n                            <div style=\"${panelStyle}display:flex;flex-direction:column;\">\n                                <div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #f1f5f9;\">\n                                    <span style=\"font-size:12px;font-weight:700;color:#1e293b;\">OP Payment Breakdown</span>\n                                    <span style=\"font-size:11px;color:#64748b;\">Txns &amp; Amt</span>\n                                </div>\n                                ${opRowsHtml}\n                            </div>\n\n                            <div style=\"${panelStyle}display:flex;flex-direction:column;\">\n                                <div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #f1f5f9;\">\n                                    <span style=\"font-size:12px;font-weight:700;color:#1e293b;\">IP Payment Breakdown</span>\n                                    <span style=\"font-size:11px;color:#64748b;\">Cash / GPay / Paytm</span>\n                                </div>\n                                ${ipRowsHtml}\n                                <div style=\"margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;\">\n                                    <div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;\">\n                                        <span style=\"font-size:11.5px;font-weight:700;color:#0f766e;\">IP Advance (Unallocated)</span>\n                                        <strong style=\"font-size:11.5px;color:#0f766e;\">${formatINR(ipAdvTotal)}</strong>\n                                    </div>\n                                    ${ipAdvRowsHtml}\n                                </div>\n                            </div>\n\n\n                            <div style=\"${panelStyle}display:flex;flex-direction:column;\">\n                                <div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #f1f5f9;\">\n                                    <span style=\"font-size:12px;font-weight:700;color:#1e293b;\">Quick Hospital Stats</span>\n                                    <span style=\"font-size:11px;color:#64748b;\">Overview</span>\n                                </div>\n                                <div style=\"display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;\">\n                                    <span style=\"color:#475569;font-weight:500;\">Total Bills</span>\n                                    <strong style=\"color:#0f172a;\">${totalBills}</strong>\n                                </div>\n                                <div style=\"display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;\">\n                                    <span style=\"color:#475569;font-weight:500;\">Average Bill Value</span>\n                                    <strong style=\"color:#0f172a;\">${formatINR(avgBill)}</strong>\n                                </div>\n                                <div style=\"display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;\">\n                                    <span style=\"color:#475569;font-weight:500;\">Collection Rate</span>\n                                    <strong style=\"color:#0f766e;\">${collectionRate}%</strong>\n                                </div>\n                                <div style=\"display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:12.5px;\">\n                                    <span style=\"color:#475569;font-weight:500;\">Opening Balance</span>\n                                    <strong style=\"color:#0f172a;\">${formatINR(cashFloat)}</strong>\n                                </div>\n                            </div>\n                        </div>\n                    </div>\n                `;\n\n                const $filterSection = $container.find(\".page-form\").first();\n                if ($filterSection.length) {\n                    $filterSection.after(html);\n                } else {\n                    $container.prepend(html);\n                }\n\n\n                $container.find(\".selvi-pending-receivable-card\").off(\"click\").on(\"click\", () => {\n                    const opts = {\n                        docstatus: 1,\n                        status: [\"in\", [\"Unpaid\", \"Overdue\", \"Partly Paid\"]]\n                    };\n                    if (from_date && to_date) {\n                        opts.posting_date = [\"between\", [from_date, to_date]];\n                    } else if (from_date) {\n                        opts.posting_date = [\">=\", from_date];\n                    } else if (to_date) {\n                        opts.posting_date = [\"<=\", to_date];\n                    }\n                    frappe.route_options = opts;\n                    frappe.set_route(\"List\", \"Sales Invoice\");\n                });\n\n                const chartEl = $container.find(\"#selvi-dept-bar-chart\")[0];\n                if (chartEl && frappe.Chart) {\n                    new frappe.Chart(chartEl, {\n                        data: {\n                            labels: [\"Medications\", \"Consult\", \"Lab Test\", \"Services\", \"Procedures\"],\n                            datasets: [{\n                                name: \"Sales\",\n                                values: [\n                                    Number(row0.medication || 0),\n                                    Number(row0.consultation || 0),\n                                    Number(row0.lab_test || 0),\n                                    Number(row0.service_amt || 0),\n                                    Number(row0.procedure_amt || 0)\n                                ]\n                            }]\n                        },\n                        type: \"bar\",\n                        height: 165,\n                        colors: [\"#10b981\"],\n                        barOptions: { spaceRatio: 0.45 },\n                        tooltipOptions: {\n                            formatTooltipY: val => formatINR(val)\n                        }\n                    });\n                }\n            }\n        });\n    }\n};\n",
+  "json": null,
+  "letter_head": null,
+  "modified": "2026-12-17 15:43:17.672872",
+  "module": "Selvi Hospital Custom App",
+  "name": "Consolidated Sales Summary",
+  "prepared_report": 0,
+  "query": "",
+  "ref_doctype": "Sales Invoice",
+  "reference_report": null,
+  "report_name": "Consolidated Sales Summary",
+  "report_script": "from_date = filters.get(\"from_date\")\nto_date = filters.get(\"to_date\")\npayment_status = filters.get(\"payment_status\") or \"All\"\n\nconds = [\"si.docstatus = 1\"]\nvals = {}\n\nif from_date:\n    conds.append(\"si.posting_date >= %(from_date)s\")\n    vals[\"from_date\"] = from_date\nif to_date:\n    conds.append(\"si.posting_date <= %(to_date)s\")\n    vals[\"to_date\"] = to_date\nif payment_status == \"Paid\":\n    conds.append(\"si.status = 'Paid'\")\nelif payment_status == \"Unpaid\":\n    conds.append(\"si.status != 'Paid'\")\n\nrows = frappe.db.sql(f\"\"\"\n    SELECT\n        MIN(si.name) AS start_bill_no,\n        MAX(si.name) AS end_bill_no,\n        COUNT(DISTINCT si.name) AS total_bills,\n        ROUND(SUM(CASE WHEN sii.item_group = 'Consultation Charge' THEN IFNULL(sii.base_net_amount, sii.amount) ELSE 0 END), 2) AS consultation,\n        ROUND(SUM(CASE WHEN sii.item_group IN ('Drug', 'Tablets', 'CAPSULES', 'Syrups', 'Injections', 'Consumables') THEN IFNULL(sii.base_net_amount, sii.amount) ELSE 0 END), 2) AS medication,\n        ROUND(SUM(CASE WHEN sii.item_group = 'Laboratory' THEN IFNULL(sii.base_net_amount, sii.amount) ELSE 0 END), 2) AS lab_test,\n        ROUND(SUM(CASE WHEN sii.item_group = 'Procedure Charges' THEN IFNULL(sii.base_net_amount, sii.amount) ELSE 0 END), 2) AS procedure_amt,\n        ROUND(SUM(CASE WHEN sii.item_group = 'Services' THEN IFNULL(sii.base_net_amount, sii.amount) ELSE 0 END), 2) AS service_amt,\n        ROUND(SUM(IFNULL(sii.base_net_amount, sii.amount)), 2) AS total_sales\n    FROM `tabSales Invoice` si\n    INNER JOIN `tabSales Invoice Item` sii ON si.name = sii.parent\n    WHERE {\" AND \".join(conds)}\n\"\"\", vals, as_dict=True)\n\npe_conds = [\"pe.docstatus = 1\", \"pe.payment_type = 'Receive'\"]\npe_vals = {}\nif from_date:\n    pe_conds.append(\"pe.posting_date >= %(from_date)s\")\n    pe_vals[\"from_date\"] = from_date\nif to_date:\n    pe_conds.append(\"pe.posting_date <= %(to_date)s\")\n    pe_vals[\"to_date\"] = to_date\n\npe_counts = frappe.db.sql(f\"\"\"\n    SELECT\n        CASE\n            WHEN pe.mode_of_payment IN ('GPay', 'UPI') THEN 'GPay'\n            WHEN pe.mode_of_payment = 'Paytm' THEN 'Paytm'\n            ELSE pe.mode_of_payment\n        END AS effective_mop,\n        COUNT(DISTINCT pe.name) AS mop_count\n    FROM `tabPayment Entry` pe\n    WHERE {\" AND \".join(pe_conds)}\n      AND pe.mode_of_payment IN ('GPay', 'Paytm', 'UPI')\n    GROUP BY effective_mop\n\"\"\", pe_vals, as_dict=True)\n\nmop_map = {d.effective_mop: int(d.mop_count or 0) for d in pe_counts}\ngpay_count_val = mop_map.get(\"GPay\", 0)\npaytm_count_val = mop_map.get(\"Paytm\", 0)\n\ncf_conds = [\"1=1\"]\ncf_vals = {}\nif from_date:\n    cf_conds.append(\"posting_date >= %(from_date)s\")\n    cf_vals[\"from_date\"] = from_date\nif to_date:\n    cf_conds.append(\"posting_date <= %(to_date)s\")\n    cf_vals[\"to_date\"] = to_date\n\ncash_float_val = 0.0\nif frappe.db.exists(\"DocType\", \"Pharmacy Opening Change\"):\n    cf_row = frappe.db.sql(\n        f\"SELECT ROUND(SUM(IFNULL(opening_change, 0)), 2) AS cf FROM `tabPharmacy Opening Change` WHERE {' AND '.join(cf_conds)}\",\n        cf_vals,\n        as_dict=True,\n    )\n    if cf_row:\n        cash_float_val = frappe.utils.flt(cf_row[0].get(\"cf\"))\n\ntotal_bills_val = 0\nmedication_val = 0.0\ntotal_sales_val = 0.0\n\nfor r in rows:\n    r[\"gpay_count\"] = gpay_count_val\n    r[\"paytm_count\"] = paytm_count_val\n    r[\"cash_float\"] = cash_float_val\n    if cash_float_val > 0:\n        r[\"total_sales\"] = round(frappe.utils.flt(r.get(\"total_sales\")) + cash_float_val, 2)\n    total_bills_val = r.get(\"total_bills\") or 0\n    medication_val = frappe.utils.flt(r.get(\"medication\"))\n    total_sales_val = frappe.utils.flt(r.get(\"total_sales\"))\n\ncolumns = [\n    {\"label\": \"Start Bill No\", \"fieldname\": \"start_bill_no\", \"fieldtype\": \"Link\", \"options\": \"Sales Invoice\", \"width\": 155},\n    {\"label\": \"End Bill No\", \"fieldname\": \"end_bill_no\", \"fieldtype\": \"Link\", \"options\": \"Sales Invoice\", \"width\": 155},\n    {\"label\": \"Total Bills\", \"fieldname\": \"total_bills\", \"fieldtype\": \"Int\", \"width\": 85},\n    {\"label\": \"GPay Count\", \"fieldname\": \"gpay_count\", \"fieldtype\": \"Int\", \"width\": 95},\n    {\"label\": \"Paytm Count\", \"fieldname\": \"paytm_count\", \"fieldtype\": \"Int\", \"width\": 100},\n    {\"label\": \"Consultation\", \"fieldname\": \"consultation\", \"fieldtype\": \"Currency\", \"width\": 105},\n    {\"label\": \"Medication\", \"fieldname\": \"medication\", \"fieldtype\": \"Currency\", \"width\": 105},\n    {\"label\": \"Lab Test\", \"fieldname\": \"lab_test\", \"fieldtype\": \"Currency\", \"width\": 95},\n    {\"label\": \"Procedure\", \"fieldname\": \"procedure_amt\", \"fieldtype\": \"Currency\", \"width\": 95},\n    {\"label\": \"Service\", \"fieldname\": \"service_amt\", \"fieldtype\": \"Currency\", \"width\": 95},\n    {\"label\": \"Opening Balance\", \"fieldname\": \"cash_float\", \"fieldtype\": \"Currency\", \"width\": 105},\n    {\"label\": \"Total Sales\", \"fieldname\": \"total_sales\", \"fieldtype\": \"Currency\", \"width\": 115},\n]\n\nreport_summary = [\n    {\"value\": total_bills_val, \"label\": \"Total Bills\", \"datatype\": \"Int\", \"indicator\": \"Blue\"},\n    {\"value\": gpay_count_val, \"label\": \"GPay Count\", \"datatype\": \"Int\", \"indicator\": \"Blue\"},\n    {\"value\": paytm_count_val, \"label\": \"Paytm Count\", \"datatype\": \"Int\", \"indicator\": \"Cyan\"},\n    {\"value\": medication_val, \"label\": \"Medications\", \"datatype\": \"Currency\", \"indicator\": \"Green\"},\n    {\"value\": cash_float_val, \"label\": \"Opening Balance\", \"datatype\": \"Currency\", \"indicator\": \"Orange\"},\n    {\"value\": total_sales_val, \"label\": \"Total Sales\", \"datatype\": \"Currency\", \"indicator\": \"Green\"},\n]\n\ndata = (columns, rows)\n",
+  "report_type": "Script Report",
+  "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
+   {
+    "role": "Accounts Manager"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Patient"
+   },
+   {
+    "role": "Nursing Staff"
+   },
+   {
+    "role": "Super Admin"
+   },
+   {
+    "role": "Nursing User"
+   }
+  ],
+  "snapshot_report": 0,
+  "timeout": 0
+ }
+]

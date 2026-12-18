@@ -1,0 +1,11 @@
+
+/* Hide top blue page-loading progress bar globally */
+#nprogress,
+#nprogress .bar,
+#nprogress .peg,
+#nprogress .spinner,
+.page-loading-bar {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+}

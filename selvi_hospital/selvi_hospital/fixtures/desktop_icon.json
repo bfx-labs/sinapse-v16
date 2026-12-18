@@ -4,7 +4,7 @@
   "bg_color": null,
   "docstatus": 0,
   "doctype": "Desktop Icon",
-  "hidden": 1,
+  "hidden": 0,
   "icon": "healthcare",
   "icon_image": null,
   "icon_type": "Link",
@@ -13,11 +13,14 @@
   "link_to": "Healthcare",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-11-06 20:22:33.386593",
+  "modified": "2026-12-17 12:08:13.080001",
   "name": "Healthcare",
   "parent_icon": "Marley Health",
   "restrict_removal": 0,
   "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
    {
     "role": "Nursing Staff"
    },
@@ -67,38 +70,6 @@
   "standard": 1
  },
  {
-  "app": null,
-  "bg_color": "gray",
-  "docstatus": 0,
-  "doctype": "Desktop Icon",
-  "hidden": 1,
-  "icon": "users",
-  "icon_image": null,
-  "icon_type": "Link",
-  "label": "Reception",
-  "link": null,
-  "link_to": "Reception",
-  "link_type": "Workspace Sidebar",
-  "logo_url": null,
-  "modified": "2026-09-25 14:17:17.421320",
-  "name": "Reception",
-  "parent_icon": null,
-  "restrict_removal": 0,
-  "roles": [
-   {
-    "role": "Administrator"
-   },
-   {
-    "role": "Super Admin"
-   },
-   {
-    "role": "Nursing Staff"
-   }
-  ],
-  "sidebar": null,
-  "standard": 0
- },
- {
   "app": "healthcare",
   "bg_color": null,
   "docstatus": 0,
@@ -112,11 +83,14 @@
   "link_to": "Outpatient",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-09-25 14:17:17.330601",
+  "modified": "2026-12-17 12:08:13.100480",
   "name": "Outpatient",
   "parent_icon": "Marley Health",
   "restrict_removal": 0,
   "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
    {
     "role": "Administrator"
    },
@@ -147,11 +121,14 @@
   "link_to": "Inpatient",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-09-25 14:17:17.305915",
+  "modified": "2026-12-17 12:08:13.122030",
   "name": "Inpatient",
   "parent_icon": "Marley Health",
   "restrict_removal": 0,
   "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
    {
     "role": "Administrator"
    },
@@ -187,6 +164,9 @@
   "parent_icon": null,
   "restrict_removal": 0,
   "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
    {
     "role": "Administrator"
    },

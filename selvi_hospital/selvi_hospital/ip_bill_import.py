@@ -230,8 +230,21 @@ def import_source_invoices(summary_name, invoice_names):
         room_total += invoice_room_total
         medicine_total += invoice_medicine_total
 
-    summary.room_charges = round(room_total, 2)
+    from selvi_hospital.ip_bill_summary import calculate_ip_room_charges
+    occupancy_room_rent = calculate_ip_room_charges(summary.inpatient_record, summary.bill_date)
+    summary.room_charges = round(room_total if room_total > 0 else occupancy_room_rent, 2)
     summary.medicines_consumables = round(medicine_total, 2)
+
+    if summary.get("items"):
+        for row in summary.get("items"):
+            if row.item_code == "IP-ROOM-CHG":
+                row.quantity = flt(row.quantity) or 1.0
+                row.rate = summary.room_charges
+                row.amount = round(row.quantity * row.rate, 2)
+            elif row.item_code == "IP-MED-CONS":
+                row.quantity = flt(row.quantity) or 1.0
+                row.rate = summary.medicines_consumables
+                row.amount = round(row.quantity * row.rate, 2)
 
     summary.save()
 

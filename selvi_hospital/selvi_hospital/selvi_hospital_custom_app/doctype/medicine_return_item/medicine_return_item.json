@@ -1,0 +1,83 @@
+{
+ "doctype": "DocType",
+ "name": "Medicine Return Item",
+ "module": "Selvi Hospital Custom App",
+ "custom": 1,
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "fields": [
+  {
+   "fieldname": "item_code",
+   "label": "Medicine",
+   "fieldtype": "Link",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3,
+   "idx": 1
+  },
+  {
+   "fieldname": "batch_no",
+   "label": "Batch No",
+   "fieldtype": "Link",
+   "options": "Batch",
+   "in_list_view": 1,
+   "columns": 2,
+   "idx": 2
+  },
+  {
+   "fieldname": "expiry_date",
+   "label": "Expiry Date",
+   "fieldtype": "Date",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "mrp",
+   "label": "MRP",
+   "fieldtype": "Currency",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "idx": 4
+  },
+  {
+   "fieldname": "qty",
+   "label": "Return Qty",
+   "fieldtype": "Float",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "idx": 5
+  },
+  {
+   "fieldname": "uom",
+   "label": "UOM",
+   "fieldtype": "Link",
+   "options": "UOM",
+   "in_list_view": 1,
+   "columns": 1,
+   "idx": 6
+  },
+  {
+   "fieldname": "valuation_rate",
+   "label": "Stock Valuation Rate",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "idx": 7
+  },
+  {
+   "fieldname": "refund_amount",
+   "label": "Refund Amount",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "idx": 8
+  }
+ ],
+ "permissions": []
+}
