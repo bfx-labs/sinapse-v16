@@ -18,7 +18,7 @@ frappe.query_reports["Patient Follow-up"] = {
             const color = isVisited ? "green" : "orange";
             const isLocked = data.next_visit_date && data.next_visit_date < frappe.datetime.get_today();
             if (isLocked) {
-                return `<span class="indicator-pill ${color}" title="${__("Previous day locked")}">${value} 🔒</span>`;
+                return `<span class="indicator-pill ${color}" title="${__("Previous day locked")}">${value}</span>`;
             }
             return `<span class="indicator-pill ${color} sinapse-visit-toggle"
                 data-review-id="${frappe.utils.escape_html(data.review_id)}"
