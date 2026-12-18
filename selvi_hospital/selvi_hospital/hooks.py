@@ -707,6 +707,9 @@ fixtures.append({
 doc_events.setdefault("Healthcare Practitioner", {})["autoname"] = (
     "selvi_hospital.healthcare_practitioner.autoname_practitioner"
 )
+doc_events.setdefault("Healthcare Practitioner", {})["before_save"] = (
+    "selvi_hospital.healthcare_practitioner.attach_24x7_schedule"
+)
 
 # Consultation day -> billing item mapping
 doctype_js = doctype_js or {}
@@ -1045,3 +1048,10 @@ fixtures.extend([
     {"dt": "Custom Field"},
     {"dt": "Property Setter"},
 ])
+
+# Calculate Purchase Invoice due_date from bill_date when created from PR
+doc_events.setdefault("Purchase Invoice", {}).setdefault("validate", [])
+if isinstance(doc_events["Purchase Invoice"]["validate"], str):
+    doc_events["Purchase Invoice"]["validate"] = [doc_events["Purchase Invoice"]["validate"]]
+if "selvi_hospital.events.purchase_invoice.set_due_date_from_bill_date" not in doc_events["Purchase Invoice"]["validate"]:
+    doc_events["Purchase Invoice"]["validate"].append("selvi_hospital.events.purchase_invoice.set_due_date_from_bill_date")
