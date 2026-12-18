@@ -5,6 +5,10 @@ from frappe.model.naming import make_autoname
 
 def autoname_practitioner(doc, method=None):
     practitioner_name = (doc.practitioner_name or "").strip()
+    if not practitioner_name:
+        parts = [doc.first_name, doc.middle_name, doc.last_name]
+        practitioner_name = " ".join(p.strip() for p in parts if p and p.strip())
+        doc.practitioner_name = practitioner_name
 
     # Remove Dr prefix
     practitioner_name = re.sub(
