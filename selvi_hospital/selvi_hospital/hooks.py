@@ -1050,8 +1050,32 @@ fixtures.extend([
 ])
 
 # Calculate Purchase Invoice due_date from bill_date when created from PR
-doc_events.setdefault("Purchase Invoice", {}).setdefault("validate", [])
-if isinstance(doc_events["Purchase Invoice"]["validate"], str):
-    doc_events["Purchase Invoice"]["validate"] = [doc_events["Purchase Invoice"]["validate"]]
-if "selvi_hospital.events.purchase_invoice.set_due_date_from_bill_date" not in doc_events["Purchase Invoice"]["validate"]:
-    doc_events["Purchase Invoice"]["validate"].append("selvi_hospital.events.purchase_invoice.set_due_date_from_bill_date")
+doc_events.setdefault("Purchase Invoice", {}).setdefault("before_validate", [])
+if isinstance(doc_events["Purchase Invoice"]["before_validate"], str):
+    doc_events["Purchase Invoice"]["before_validate"] = [doc_events["Purchase Invoice"]["before_validate"]]
+if "selvi_hospital.events.purchase_invoice.set_due_date_from_bill_date" not in doc_events["Purchase Invoice"]["before_validate"]:
+    doc_events["Purchase Invoice"]["before_validate"].append("selvi_hospital.events.purchase_invoice.set_due_date_from_bill_date")
+
+# IP Bill Summary & Discharge Summary mappings
+doc_events.setdefault("Inpatient Record", {})["before_save"] = (
+    "selvi_hospital.ip_customizations.populate_ip_age_gender"
+)
+doc_events.setdefault("IP Bill Summary", {})["before_save"] = (
+    "selvi_hospital.ip_customizations.populate_ip_bill_summary"
+)
+doc_events.setdefault("Discharge Summary", {})["before_save"] = (
+    "selvi_hospital.ip_customizations.populate_discharge_summary"
+)
+
+app_include_js = list(set((globals().get("app_include_js") or []) + ["/assets/selvi_hospital/js/purchase_invoice_due_date.js", "/assets/selvi_hospital/js/patient_encounter_admission.js"]))
+doctype_js["Discharge Summary"] = "public/js/discharge_summary.js"
+
+# Map Inpatient Record discharge order data into Discharge Summary
+for _ds_dt in ("Discharge Summary", "IP Discharge Summary"):
+    if _ds_dt in frappe.get_all("DocType", pluck="name") if False else True:
+        doc_events.setdefault(_ds_dt, {}).setdefault("before_validate", [])
+        if isinstance(doc_events[_ds_dt]["before_validate"], str):
+            doc_events[_ds_dt]["before_validate"] = [doc_events[_ds_dt]["before_validate"]]
+        _fn = "selvi_hospital.events.discharge_mapping.map_discharge_order_to_summary"
+        if _fn not in doc_events[_ds_dt]["before_validate"]:
+            doc_events[_ds_dt]["before_validate"].append(_fn)

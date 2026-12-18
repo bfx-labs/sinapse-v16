@@ -90,3 +90,85 @@ def practitioner_link_query(doctype, txt, searchfield, start, page_len, filters)
         [p.name, p.practitioner_name]
         for p in records[start:start + page_len]
     ]
+
+
+SCHEDULE_NAME = "24x7 - 5 Min Slot"
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def _build_5min_slots():
+    slots = []
+    for day in DAYS:
+        for minutes in range(0, 24 * 60, 5):
+            h1, m1 = divmod(minutes, 60)
+            end = minutes + 5
+            if end >= 24 * 60:
+                to_time = "23:59:59"
+            else:
+                h2, m2 = divmod(end, 60)
+                to_time = f"{h2:02d}:{m2:02d}:00"
+            slots.append({
+                "day": day,
+                "from_time": f"{h1:02d}:{m1:02d}:00",
+                "to_time": to_time,
+                "duration": 5,
+                "maximum_appointments": 0,
+            })
+    return slots
+
+
+def ensure_24x7_schedule():
+    """Create or rebuild the 24-hour / 5-minute Practitioner Schedule with individual 5-min rows."""
+    if frappe.db.exists("Practitioner Schedule", SCHEDULE_NAME):
+        sched = frappe.get_doc("Practitioner Schedule", SCHEDULE_NAME)
+        if len(sched.time_slots) >= 24 * 12 * 7:
+            return SCHEDULE_NAME
+        sched.set("time_slots", _build_5min_slots())
+        sched.save(ignore_permissions=True)
+        return sched.name
+
+    sched = frappe.new_doc("Practitioner Schedule")
+    sched.schedule_name = SCHEDULE_NAME
+    sched.set("time_slots", _build_5min_slots())
+    sched.insert(ignore_permissions=True)
+    return sched.name
+
+
+def _get_default_service_unit(doc=None):
+    if doc and doc.practitioner_schedules:
+        for row in doc.practitioner_schedules:
+            if row.service_unit:
+                return row.service_unit
+    return frappe.db.get_value(
+        "Healthcare Service Unit",
+        {"is_group": 0, "allow_appointments": 1},
+        "name",
+    ) or frappe.db.get_value("Healthcare Service Unit", {"is_group": 0}, "name")
+
+
+def attach_24x7_schedule(doc, method=None):
+    """Set ONLY the 24x7 - 5 Min Slot schedule on a Healthcare Practitioner (preserving Service Unit)."""
+    schedule_name = ensure_24x7_schedule()
+    default_su = _get_default_service_unit(doc)
+
+    doc.set("practitioner_schedules", [{
+        "schedule": schedule_name,
+        "service_unit": default_su,
+    }])
+
+
+def apply_24x7_schedule_to_all_practitioners():
+    """One-time utility: attach the 24x7 - 5 Min Slot schedule with Service Unit to all practitioners."""
+    schedule_name = ensure_24x7_schedule()
+    practitioners = frappe.get_all("Healthcare Practitioner", pluck="name")
+    updated = 0
+    for name in practitioners:
+        doc = frappe.get_doc("Healthcare Practitioner", name)
+        before = [(r.schedule, r.service_unit) for r in (doc.practitioner_schedules or [])]
+        attach_24x7_schedule(doc)
+        after = [(r.schedule, r.service_unit) for r in (doc.practitioner_schedules or [])]
+        if before != after:
+            doc.save(ignore_permissions=True)
+            updated += 1
+    frappe.db.commit()
+    print(f"Schedule '{schedule_name}' attached/updated on {updated} / {len(practitioners)} practitioners.")
