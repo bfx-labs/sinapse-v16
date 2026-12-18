@@ -350,21 +350,6 @@ async function load_previous_encounters(frm) {
     }
 }
 
-
-// Create OP Follow-up directly from Patient Encounter
-frappe.ui.form.on("Patient Encounter", {
-    refresh(frm) {
-        if (!frm.is_new() && frm.doc.patient) {
-            frm.add_custom_button(__("Create OP Follow-up"), function () {
-                frappe.new_doc("OP Follow-up", {
-                    patient: frm.doc.patient,
-                    patient_encounter: frm.doc.name
-                });
-            }, __("Create"));
-        }
-    }
-});
-
 // Keep Doses / Day = 0 on visit-only follow-up rows (when no Item is selected)
 frappe.ui.form.on("Review", {
     custom_follow_up_schedule_add(frm, cdt, cdn) {
