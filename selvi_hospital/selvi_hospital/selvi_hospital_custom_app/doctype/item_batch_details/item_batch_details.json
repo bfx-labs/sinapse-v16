@@ -1,0 +1,55 @@
+{
+ "doctype": "DocType",
+ "name": "Item Batch Details",
+ "module": "Selvi Hospital Custom App",
+ "custom": 1,
+ "istable": 1,
+ "editable_grid": 1,
+ "fields": [
+  {
+   "fieldname": "batch",
+   "label": "Batch ID",
+   "fieldtype": "Link",
+   "options": "Batch",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "custom_mrp",
+   "label": "MRP",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "manufacturing_date",
+   "label": "Manufacturing Date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "expiry_date",
+   "label": "Expiry Date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "batch_qty",
+   "label": "Batch Quantity",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 1
+  }
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 0
+}

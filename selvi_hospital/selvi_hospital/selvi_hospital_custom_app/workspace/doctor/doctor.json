@@ -1,0 +1,87 @@
+{
+ "app": "healthcare",
+ "charts": [],
+ "content": "[{\"id\":\"joNzMvlVBB\",\"type\":\"header\",\"data\":{\"text\":\"<span style=\\\"font-size: 16px;\\\">Doctor Module</span>\",\"col\":12}},{\"id\":\"DRkj_G6XbA\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Visit Entry\",\"col\":4}},{\"id\":\"wjIy2V8WWP\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Follow Up\",\"col\":4}},{\"id\":\"0aloW93vjf\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Encounter\",\"col\":4}}]",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "external_link": null,
+ "for_user": null,
+ "hide_custom": 0,
+ "icon": null,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "Doctor",
+ "link_to": null,
+ "link_type": "DocType",
+ "links": [],
+ "modified": "2026-11-23 13:22:03.545480",
+ "module": "Selvi Hospital Custom App",
+ "name": "Doctor",
+ "number_cards": [],
+ "parent_page": null,
+ "public": 1,
+ "quick_lists": [],
+ "restrict_to_domain": null,
+ "roles": [
+  {
+   "role": "Administrator"
+  },
+  {
+   "role": "Super Admin"
+  },
+  {
+   "role": "Doctor"
+  },
+  {
+   "role": "Doctor Workspace Access"
+  }
+ ],
+ "sequence_id": 0.0,
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "format": null,
+   "icon": null,
+   "kanban_board": null,
+   "label": "Patient Visit Entry",
+   "link_to": "Patient Appointment",
+   "report_ref_doctype": null,
+   "restrict_to_domain": null,
+   "stats_filter": "[]",
+   "type": "DocType",
+   "url": null
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "format": null,
+   "icon": null,
+   "kanban_board": null,
+   "label": "Patient Follow Up",
+   "link_to": "Patient Follow-up",
+   "report_ref_doctype": "Patient",
+   "restrict_to_domain": null,
+   "stats_filter": null,
+   "type": "Report",
+   "url": null
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "format": null,
+   "icon": null,
+   "kanban_board": null,
+   "label": "Patient Encounter",
+   "link_to": "Patient Encounter",
+   "report_ref_doctype": null,
+   "restrict_to_domain": null,
+   "stats_filter": "[]",
+   "type": "DocType",
+   "url": null
+  }
+ ],
+ "title": "Doctor",
+ "type": "Workspace"
+}

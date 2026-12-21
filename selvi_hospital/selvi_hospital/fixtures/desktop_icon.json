@@ -1,0 +1,218 @@
+[
+ {
+  "app": "healthcare",
+  "bg_color": null,
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "healthcare",
+  "icon_image": null,
+  "icon_type": "Link",
+  "label": "Healthcare",
+  "link": null,
+  "link_to": "Healthcare",
+  "link_type": "Workspace Sidebar",
+  "logo_url": null,
+  "modified": "2026-12-17 12:08:13.080001",
+  "name": "Healthcare",
+  "parent_icon": "Marley Health",
+  "restrict_removal": 0,
+  "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
+   {
+    "role": "Nursing Staff"
+   },
+   {
+    "role": "Administrator"
+   },
+   {
+    "role": "Super Admin"
+   },
+   {
+    "role": "Doctor Workspace Access"
+   },
+   {
+    "role": "Doctor"
+   }
+  ],
+  "sidebar": "",
+  "standard": 1
+ },
+ {
+  "app": "frappe",
+  "bg_color": null,
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "users",
+  "icon_image": null,
+  "icon_type": "Link",
+  "label": "Users",
+  "link": null,
+  "link_to": "Users",
+  "link_type": "Workspace Sidebar",
+  "logo_url": null,
+  "modified": "2026-09-25 14:17:17.228367",
+  "name": "Users",
+  "parent_icon": "Framework",
+  "restrict_removal": 0,
+  "roles": [
+   {
+    "role": "Administrator"
+   },
+   {
+    "role": "Super Admin"
+   }
+  ],
+  "sidebar": null,
+  "standard": 1
+ },
+ {
+  "app": "healthcare",
+  "bg_color": null,
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "users",
+  "icon_image": null,
+  "icon_type": "Link",
+  "label": "Outpatient",
+  "link": null,
+  "link_to": "Outpatient",
+  "link_type": "Workspace Sidebar",
+  "logo_url": null,
+  "modified": "2026-12-17 12:08:13.100480",
+  "name": "Outpatient",
+  "parent_icon": "Marley Health",
+  "restrict_removal": 0,
+  "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
+   {
+    "role": "Administrator"
+   },
+   {
+    "role": "Super Admin"
+   },
+   {
+    "role": "Nursing Staff"
+   },
+   {
+    "role": "Doctor"
+   }
+  ],
+  "sidebar": null,
+  "standard": 1
+ },
+ {
+  "app": "healthcare",
+  "bg_color": null,
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "bed",
+  "icon_image": null,
+  "icon_type": "Link",
+  "label": "Inpatient",
+  "link": null,
+  "link_to": "Inpatient",
+  "link_type": "Workspace Sidebar",
+  "logo_url": null,
+  "modified": "2026-12-17 12:08:13.122030",
+  "name": "Inpatient",
+  "parent_icon": "Marley Health",
+  "restrict_removal": 0,
+  "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
+   {
+    "role": "Administrator"
+   },
+   {
+    "role": "Super Admin"
+   },
+   {
+    "role": "Nursing Staff"
+   },
+   {
+    "role": "Doctor"
+   }
+  ],
+  "sidebar": null,
+  "standard": 1
+ },
+ {
+  "app": null,
+  "bg_color": "gray",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 1,
+  "icon": "flask-conical",
+  "icon_image": null,
+  "icon_type": "Link",
+  "label": "Lab",
+  "link": null,
+  "link_to": "Lab",
+  "link_type": "Workspace Sidebar",
+  "logo_url": null,
+  "modified": "2026-09-25 14:17:17.416331",
+  "name": "Lab",
+  "parent_icon": null,
+  "restrict_removal": 0,
+  "roles": [
+   {
+    "role": "Nursing Staff Test"
+   },
+   {
+    "role": "Administrator"
+   },
+   {
+    "role": "Super Admin"
+   },
+   {
+    "role": "Nursing Staff"
+   }
+  ],
+  "sidebar": null,
+  "standard": 0
+ },
+ {
+  "app": null,
+  "bg_color": "gray",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "pill",
+  "icon_image": null,
+  "icon_type": "Link",
+  "label": "Pharmacy",
+  "link": null,
+  "link_to": "Pharmacy",
+  "link_type": "Workspace Sidebar",
+  "logo_url": null,
+  "modified": "2026-09-25 14:17:17.426856",
+  "name": "Pharmacy",
+  "parent_icon": null,
+  "restrict_removal": 0,
+  "roles": [
+   {
+    "role": "Administrator"
+   },
+   {
+    "role": "Super Admin"
+   },
+   {
+    "role": "Nursing Staff"
+   },
+   {
+    "role": "pharmacist"
+   }
+  ],
+  "sidebar": null,
+  "standard": 0
+ }
+]
