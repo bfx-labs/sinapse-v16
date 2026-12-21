@@ -1011,7 +1011,8 @@ function sinapse_enforce_sales_invoice_grid(frm) {
         frappe.model.user_settings.save("Sales Invoice", "GridView", {
             "Sales Invoice Item": desired,
         });
-        frm.fields_dict.items.grid.setup_user_defined_columns();
+        // Disabled: causes duplicate header rows in Frappe v16
+        // frm.fields_dict.items.grid.setup_user_defined_columns();
         frm.fields_dict.items.grid.refresh();
     }
 }
@@ -1267,3 +1268,76 @@ frappe.ui.form.on("Sales Invoice", {
 		}, __("Get Items From"));
 	}
 });
+
+// For inpatient bills, show Inpatient Record ID and hide/clear Patient Appointment ID
+frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        selvi_toggle_ip_vs_appointment(frm);
+    },
+    custom_inpatient_record(frm) {
+        selvi_toggle_ip_vs_appointment(frm);
+    },
+});
+
+function selvi_toggle_ip_vs_appointment(frm) {
+    const is_ip = Boolean(frm.doc.custom_inpatient_record);
+    frm.toggle_display("custom_patient_appointment", !is_ip);
+    frm.toggle_display("custom_inpatient_record", true);
+    if (is_ip && frm.doc.custom_patient_appointment) {
+        frm.set_value("custom_patient_appointment", "");
+    }
+}
+
+// IP Sales Invoice cleanup: hide unused IP Bill Summary / Day Care fields and auto-fill Room Number
+frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        selvi_apply_ip_data_visibility(frm);
+        selvi_fetch_room_number_from_ip(frm);
+    },
+    custom_inpatient_record(frm) {
+        selvi_apply_ip_data_visibility(frm);
+        selvi_fetch_room_number_from_ip(frm);
+    },
+});
+
+function selvi_apply_ip_data_visibility(frm) {
+    const is_ip = Boolean(frm.doc.custom_inpatient_record);
+
+    // Always show Inpatient Record and Room Number when IP bill
+    if (frm.fields_dict.custom_inpatient_record) {
+        frm.toggle_display("custom_inpatient_record", true);
+    }
+
+    // Hide IP Bill Summary unless it has a value
+    if (frm.fields_dict.custom_ip_bill_summary) {
+        frm.toggle_display("custom_ip_bill_summary", Boolean(frm.doc.custom_ip_bill_summary));
+    }
+
+    // Hide Day Care unless it has a value
+    if (frm.fields_dict.custom_day_care) {
+        frm.toggle_display("custom_day_care", Boolean(frm.doc.custom_day_care));
+    }
+
+    // Keep Room Number visible on IP bills
+    if (frm.fields_dict.custom_room_number) {
+        frm.toggle_display("custom_room_number", is_ip || Boolean(frm.doc.custom_room_number));
+    }
+}
+
+async function selvi_fetch_room_number_from_ip(frm) {
+    const ip_name = frm.doc.custom_inpatient_record;
+    if (!ip_name || frm.doc.custom_room_number) return;
+
+    const r = await frappe.call({
+        method: "frappe.client.get",
+        args: { doctype: "Inpatient Record", name: ip_name },
+    });
+    const occ = (r.message && r.message.inpatient_occupancies) || [];
+    if (!occ.length) return;
+
+    // Pick the active occupancy (left == 0) or fall back to the latest row
+    const active = occ.find((o) => !o.left) || occ[occ.length - 1];
+    if (active && active.service_unit) {
+        frm.set_value("custom_room_number", active.service_unit);
+    }
+}

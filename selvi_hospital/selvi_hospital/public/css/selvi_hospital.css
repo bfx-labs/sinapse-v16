@@ -9,3 +9,9 @@
     opacity: 0 !important;
     visibility: hidden !important;
 }
+
+/* Hide past/disabled slot buttons in the Patient Appointment "Available slots" dialog */
+.modal-dialog .slot-area button[disabled],
+.modal-dialog .slot-area .btn-disabled {
+    display: none !important;
+}

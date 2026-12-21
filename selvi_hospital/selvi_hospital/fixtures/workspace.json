@@ -11480,7 +11480,7 @@
   "link_to": null,
   "link_type": "DocType",
   "links": [],
-  "modified": "2026-12-16 08:47:48.858709",
+  "modified": "2026-12-21 13:20:20.467206",
   "module": "Healthcare",
   "name": "Pharmacy",
   "number_cards": [],
@@ -11668,7 +11668,7 @@
   "link_to": null,
   "link_type": "DocType",
   "links": [],
-  "modified": "2026-12-16 15:17:21.249207",
+  "modified": "2026-12-21 13:29:09.961530",
   "module": "Healthcare",
   "name": "Reports",
   "number_cards": [],
@@ -11866,6 +11866,20 @@
     "restrict_to_domain": null,
     "stats_filter": null,
     "type": "Report",
+    "url": null
+   },
+   {
+    "color": "Orange",
+    "doc_view": "",
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "Opening Balance",
+    "link_to": "Opening Balance",
+    "report_ref_doctype": null,
+    "restrict_to_domain": null,
+    "stats_filter": null,
+    "type": "DocType",
     "url": null
    }
   ],

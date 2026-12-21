@@ -750,13 +750,13 @@
   "doctype_event": "Before Save",
   "enable_rate_limit": 0,
   "event_frequency": "All",
-  "modified": "2026-12-17 16:04:08.177160",
+  "modified": "2026-12-21 13:39:46.555363",
   "module": null,
   "name": "Lock Pharmacy Opening Change After Save",
   "rate_limit_count": 5,
   "rate_limit_seconds": 86400,
-  "reference_doctype": "Pharmacy Opening Change",
-  "script": "if not doc.is_new():\n    roles = set(frappe.get_roles(frappe.session.user))\n    if \"Super Admin\" not in roles and \"System Manager\" not in roles and frappe.session.user != \"Administrator\":\n        frappe.throw(\"Opening Balance is locked once set. Only Super Admin can edit it.\")\n",
+  "reference_doctype": "Opening Balance",
+  "script": "if not doc.is_new():\n    user_roles = set(frappe.get_all(\"Has Role\", filters={\"parent\": frappe.session.user, \"parenttype\": \"User\"}, pluck=\"role\"))\n    if \"Super Admin\" not in user_roles and \"System Manager\" not in user_roles and frappe.session.user != \"Administrator\":\n        frappe.throw(\"Opening Balance is locked once set. Only Super Admin can edit it.\")\n",
   "script_type": "DocType Event"
  }
 ]

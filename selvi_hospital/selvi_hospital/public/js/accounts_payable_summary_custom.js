@@ -2,7 +2,7 @@
     const AGING_FIELDS = new Set(["age", "range1", "range2", "range3", "range4", "range5", "future_amount"]);
 
     function apply_ap_summary_customizations() {
-        const route = frappe.get_route_str ? frappe.get_route_str() : "";
+        const route = frappe.get_route_str ? (frappe.get_route() ? frappe.get_route_str() : "") : "";
         if (!route.includes("Accounts Payable Summary")) return;
 
         const qr = frappe.query_report;

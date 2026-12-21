@@ -1,10 +1,39 @@
+function is_discharged_inpatient(frm) {
+    return frm?.doc?.status === "Discharged";
+}
+
+function remove_confirm_room_days_button(frm) {
+    if (!frm || !is_discharged_inpatient(frm)) return;
+    frm.remove_custom_button(__("Confirm Room Days"));
+}
+
+function guard_confirm_room_days_button(frm) {
+    if (!frm || frm.__confirm_room_days_guarded) return;
+    frm.__confirm_room_days_guarded = true;
+
+    const orig_add_custom_button = frm.add_custom_button.bind(frm);
+    frm.add_custom_button = function (label, fn, group) {
+        if (
+            is_discharged_inpatient(frm) &&
+            (label === __("Confirm Room Days") || label === "Confirm Room Days")
+        ) {
+            frm.remove_custom_button(__("Confirm Room Days"));
+            return null;
+        }
+        return orig_add_custom_button(label, fn, group);
+    };
+}
+
 frappe.ui.form.on("Inpatient Record", {
     refresh(frm) {
+        guard_confirm_room_days_button(frm);
+        remove_confirm_room_days_button(frm);
         if (frm.is_new() || !frm.doc.name) return;
 
         setTimeout(() => {
             frm.remove_custom_button(__("Generate Billables"));
             frm.remove_custom_button(__("Generate Billables"), __("Billing"));
+            remove_confirm_room_days_button(frm);
         }, 200);
 
         if (frm.doc.status === "Admitted" && !frm.__discharge_days_hooked) {
@@ -110,6 +139,10 @@ frappe.ui.form.on("Inpatient Record", {
                 }
             });
         }, __("Billing"));
+    },
+    after_save(frm) {
+        remove_confirm_room_days_button(frm);
+        setTimeout(() => remove_confirm_room_days_button(frm), 0);
     }
 });
 
@@ -445,6 +478,7 @@ function lock_saved_drug_chart_rows(frm) {
 // --- FILTER ZERO-STOCK IN INPATIENT MEDICATIONS ---
 frappe.ui.form.on("Inpatient Record", {
 	setup(frm) {
+		guard_confirm_room_days_button(frm);
 		frm.set_query("drug_code", "drug_prescription", () => ({
 			query: "selvi_hospital.inpatient_filters.get_instock_drug_codes"
 		}));
@@ -527,4 +561,326 @@ async function selvi_pull_ip_items(frm, ip_rec) {
 	} finally {
 		frm._selvi_ip_importing = false;
 	}
+}
+
+// Auto-prompt and navigate to Discharge Summary on Discharged status
+frappe.ui.form.on("Inpatient Record", {
+    refresh(frm) {
+        if (!frm.doc.name || frm.is_new()) return;
+
+        const prev_status = frm._selvi_prev_status;
+        frm._selvi_prev_status = frm.doc.status;
+
+        if (frm.doc.status === "Discharged") {
+            frm.add_custom_button(__("Discharge Summary"), () => {
+                selvi_open_or_create_discharge_summary(frm);
+            }, __("Create"));
+
+            if (prev_status && prev_status !== "Discharged") {
+                selvi_prompt_discharge_summary(frm);
+            }
+        }
+    },
+});
+
+function selvi_prompt_discharge_summary(frm) {
+    frappe.confirm(
+        __("Patient is now Discharged. Open Discharge Summary and pre-fill data from this Inpatient Record?"),
+        () => selvi_open_or_create_discharge_summary(frm, true),
+        () => {}
+    );
+}
+
+function selvi_open_or_create_discharge_summary(frm, auto_prefill = true) {
+    frappe.call({
+        method: "frappe.client.get_value",
+        args: {
+            doctype: "Discharge Summary",
+            filters: { inpatient_record: frm.doc.name },
+            fieldname: "name",
+        },
+        callback(r) {
+            if (r.message && r.message.name) {
+                frappe.set_route("Form", "Discharge Summary", r.message.name);
+                return;
+            }
+            const defaults = {
+                inpatient_record: frm.doc.name,
+                patient: frm.doc.patient,
+                patient_name: frm.doc.patient_name,
+                company: frm.doc.company,
+                discharge_practitioner: frm.doc.discharge_practitioner || frm.doc.primary_practitioner,
+                admission_encounter: frm.doc.admission_encounter,
+                admitted_datetime: frm.doc.admitted_datetime,
+                medical_department: frm.doc.medical_department,
+                primary_practitioner: frm.doc.primary_practitioner,
+                secondary_practitioner: frm.doc.secondary_practitioner,
+            };
+            if (auto_prefill) {
+                sessionStorage.setItem("selvi_prefill_ds_ip", frm.doc.name);
+            }
+            frappe.new_doc("Discharge Summary", defaults);
+        },
+    });
+}
+
+// Create Sales Invoice from Inpatient Record with all required fields & prescribed medications
+frappe.ui.form.on("Inpatient Record", {
+    refresh(frm) {
+        if (!frm.doc.name || frm.is_new()) return;
+
+        // Add Create -> Sales Invoice button
+        frm.add_custom_button(__("Sales Invoice"), () => {
+            selvi_create_sales_invoice_from_ip(frm);
+        }, __("Create"));
+
+        // Keep Sales Invoice connection visible in Connections tab
+        setTimeout(() => {
+            const $wrap = frm.dashboard && frm.dashboard.transactions_area;
+            if (!$wrap || !$wrap.length) return;
+            if ($wrap.find('.document-link[data-doctype="Sales Invoice"]').length) return;
+
+            frappe.db.count("Sales Invoice", {
+                filters: { custom_inpatient_record: frm.doc.name, docstatus: ["!=", 2] }
+            }).then((count) => {
+                const $target = $wrap.find(".form-documents .col-md-4, .form-documents .col-sm-6").first();
+                if (!$target.length) return;
+                const $link = $(`
+                    <div class="document-link" data-doctype="Sales Invoice">
+                        <div class="document-link-badge" data-doctype="Sales Invoice">
+                            ${count > 0 ? `<span class="count">${count}</span>` : ""}
+                            <a class="badge-link" href="/app/sales-invoice?custom_inpatient_record=${encodeURIComponent(frm.doc.name)}">${__("Sales Invoice")}</a>
+                        </div>
+                        <button class="btn btn-new btn-secondary btn-xs icon-btn" data-doctype="Sales Invoice" title="${__("Create Sales Invoice")}">
+                            <svg class="icon icon-xs"><use href="#icon-add"></use></svg>
+                        </button>
+                    </div>
+                `);
+                $link.find(".btn-new").on("click", () => selvi_create_sales_invoice_from_ip(frm));
+                $target.append($link);
+            });
+        }, 500);
+    },
+});
+
+async function selvi_create_sales_invoice_from_ip(frm) {
+    const practitioner = frm.doc.primary_practitioner || frm.doc.discharge_practitioner || "";
+    let customer = "";
+
+    if (frm.doc.patient) {
+        const res = await frappe.db.get_value("Patient", frm.doc.patient, ["customer", "sex", "dob"]);
+        customer = (res && res.message && res.message.customer) || "";
+    }
+
+    const drugs = (frm.doc.drug_prescription || []).filter((d) => d.drug_code);
+
+    frappe.model.with_doctype("Sales Invoice", () => {
+        const si = frappe.model.get_new_doc("Sales Invoice");
+        si.company = frm.doc.company || frappe.defaults.get_user_default("Company");
+        si.patient = frm.doc.patient;
+        si.patient_name = frm.doc.patient_name;
+        si.customer = customer;
+        si.ref_practitioner = practitioner;
+        si.custom_inpatient_record = frm.doc.name;
+        si.custom_patient_appointment = ""; // Inpatient bill uses Inpatient Record ID, not Appointment ID
+
+        // Import prescribed medications into Sales Invoice items
+        drugs.forEach((d) => {
+            const row = frappe.model.add_child(si, "Sales Invoice Item", "items");
+            row.item_code = d.drug_code;
+            row.item_name = d.drug_name || d.drug_code;
+            row.qty = flt(d.quantity) > 0 ? flt(d.quantity) : 1;
+            row.warehouse = "Stores - SH";
+        });
+
+        frappe.set_route("Form", "Sales Invoice", si.name);
+        if (drugs.length) {
+            frappe.show_alert({
+                message: __("Imported {0} medication(s) from Inpatient Record {1}", [drugs.length, frm.doc.name]),
+                indicator: "green",
+            });
+        }
+    });
+}
+
+// Auto-select Dosage Form in Drug Prescription across Inpatient Record, Patient Encounter, and Discharge Summary
+frappe.ui.form.on("Drug Prescription", {
+    drug_code(frm, cdt, cdn) {
+        selvi_auto_set_dosage_form(cdt, cdn);
+    },
+    medication(frm, cdt, cdn) {
+        selvi_auto_set_dosage_form(cdt, cdn);
+    },
+});
+
+async function selvi_auto_set_dosage_form(cdt, cdn) {
+    const row = locals[cdt] && locals[cdt][cdn];
+    if (!row) return;
+
+    if (!row.drug_code && !row.medication) {
+        frappe.model.set_value(cdt, cdn, "dosage_form", "");
+        return;
+    }
+
+    let dosage_form = "";
+
+    // 1. Check Medication master first if selected
+    if (row.medication) {
+        const med = await frappe.db.get_value("Medication", row.medication, "dosage_form");
+        dosage_form = (med && med.message && med.message.dosage_form) || "";
+    }
+
+    // 2. Fallback to Item.custom_dosage_form
+    if (!dosage_form && row.drug_code) {
+        const item = await frappe.db.get_value("Item", row.drug_code, ["custom_dosage_form", "item_name"]);
+        dosage_form = (item && item.message && item.message.custom_dosage_form) || "";
+
+        // 3. Fallback: infer from item name keywords
+        if (!dosage_form && item && item.message && item.message.item_name) {
+            const nm = item.message.item_name.toLowerCase();
+            const map = [
+                ["tab", "Tablet"],
+                ["cap", "Capsule"],
+                ["syr", "Syrups"],
+                ["syringe", "Syringe"],
+                ["inj", "Injection"],
+                ["drop", "Drops"],
+                ["oint", "Oinment"],
+                ["cream", "Cream"],
+                ["bandage", "Bandage"],
+                ["plaster", "Plaster"],
+                ["ethilon", "Consumable"],
+                ["vicryl", "Consumable"],
+                ["suture", "Consumable"],
+            ];
+            for (const [key, val] of map) {
+                if (nm.includes(key)) {
+                    const exists = await frappe.db.exists("Dosage Form", val);
+                    if (exists) {
+                        dosage_form = val;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if (dosage_form) {
+        frappe.model.set_value(cdt, cdn, "dosage_form", dosage_form);
+    }
+}
+
+// Override Create Sales Invoice: freeze until fully populated, import ONLY prescribed medications (no room charges)
+async function selvi_create_sales_invoice_from_ip(frm) {
+    frappe.dom.freeze(__("Preparing Sales Invoice..."));
+    try {
+        const practitioner = frm.doc.primary_practitioner || frm.doc.discharge_practitioner || "";
+        let customer = "";
+
+        if (frm.doc.patient) {
+            const res = await frappe.db.get_value("Patient", frm.doc.patient, ["customer"]);
+            customer = (res && res.message && res.message.customer) || "";
+        }
+
+        // Determine active room number from inpatient_occupancies
+        const occ = frm.doc.inpatient_occupancies || [];
+        const active_occ = occ.find((o) => !o.left) || (occ.length ? occ[occ.length - 1] : null);
+        const room_number = (active_occ && active_occ.service_unit) || "";
+
+        // Import ONLY prescribed medications (skip room charge items)
+        const drugs = (frm.doc.drug_prescription || []).filter((d) => {
+            if (!d.drug_code) return false;
+            const code = (d.drug_code || "").toUpperCase();
+            return code !== "IP-ROOM-CHG" && !code.includes("ROOM");
+        });
+
+
+        await frappe.model.with_doctype("Sales Invoice");
+
+        const si = frappe.model.get_new_doc("Sales Invoice");
+        si.company = frm.doc.company || frappe.defaults.get_user_default("Company");
+        si.patient = frm.doc.patient;
+        si.patient_name = frm.doc.patient_name;
+        si.customer = customer;
+        si.ref_practitioner = practitioner;
+        si.custom_inpatient_record = frm.doc.name;
+        si.custom_room_number = room_number;
+        si.custom_patient_appointment = "";
+
+        // Strip any auto-added room charge rows if present
+        si.items = [];
+        drugs.forEach((d) => {
+            const row = frappe.model.add_child(si, "Sales Invoice Item", "items");
+            row.item_code = d.drug_code;
+            row.item_name = d.drug_name || d.drug_code;
+            row.qty = flt(d.quantity) > 0 ? flt(d.quantity) : 1;
+            row.warehouse = "Stores - SH";
+        });
+
+        await frappe.set_route("Form", "Sales Invoice", si.name);
+        if (drugs.length) {
+            frappe.show_alert({
+                message: __("Imported {0} medication(s) from {1}", [drugs.length, frm.doc.name]),
+                indicator: "green",
+            });
+        }
+    } finally {
+        frappe.dom.unfreeze();
+    }
+}
+
+// Override Create Sales Invoice: freeze until populated, NO room number/room charges, ONLY prescribed medications
+async function selvi_create_sales_invoice_from_ip(frm) {
+    frappe.dom.freeze(__("Preparing Sales Invoice..."));
+    try {
+        const practitioner = frm.doc.primary_practitioner || frm.doc.discharge_practitioner || "";
+        let customer = "";
+
+        if (frm.doc.patient) {
+            const res = await frappe.db.get_value("Patient", frm.doc.patient, ["customer"]);
+            customer = (res && res.message && res.message.customer) || "";
+        }
+
+        // Import ONLY prescribed medications (skip room charge items)
+        const drugs = (frm.doc.drug_prescription || []).filter((d) => {
+            if (!d.drug_code) return false;
+            const code = (d.drug_code || "").toUpperCase();
+            return code !== "IP-ROOM-CHG" && !code.includes("ROOM");
+        });
+
+        const occ = frm.doc.inpatient_occupancies || [];
+        const active_occ = occ.find((o) => !o.left) || (occ.length ? occ[occ.length - 1] : null);
+        const room_number = (active_occ && active_occ.service_unit) || "";
+
+        await frappe.model.with_doctype("Sales Invoice");
+
+        const si = frappe.model.get_new_doc("Sales Invoice");
+        si.company = frm.doc.company || frappe.defaults.get_user_default("Company");
+        si.patient = frm.doc.patient;
+        si.patient_name = frm.doc.patient_name;
+        si.customer = customer;
+        si.ref_practitioner = practitioner;
+        si.custom_inpatient_record = frm.doc.name;
+        si.custom_room_number = room_number;
+        si.custom_patient_appointment = "";
+
+        si.items = [];
+        drugs.forEach((d) => {
+            const row = frappe.model.add_child(si, "Sales Invoice Item", "items");
+            row.item_code = d.drug_code;
+            row.item_name = d.drug_name || d.drug_code;
+            row.qty = flt(d.quantity) > 0 ? flt(d.quantity) : 1;
+            row.warehouse = "Stores - SH";
+        });
+
+        await frappe.set_route("Form", "Sales Invoice", si.name);
+        if (drugs.length) {
+            frappe.show_alert({
+                message: __("Imported {0} medication(s) from {1}", [drugs.length, frm.doc.name]),
+                indicator: "green",
+            });
+        }
+    } finally {
+        frappe.dom.unfreeze();
+    }
 }

@@ -1542,7 +1542,7 @@
  {
   "docstatus": 0,
   "doctype": "Client Script",
-  "dt": "Pharmacy Opening Change",
+  "dt": "Opening Balance",
   "enabled": 1,
   "modified": "2026-12-17 16:04:08.188824",
   "module": null,
