@@ -408,3 +408,33 @@ def get_in_stock_medications(doctype, txt, searchfield, start, page_len, filters
             "page_len": int(page_len or 20),
         },
     )
+
+
+@frappe.whitelist()
+def get_in_stock_emergency_drugs(doctype, txt, searchfield, start, page_len, filters):
+    search = f"%{(txt or '').strip()}%"
+    return frappe.db.sql(
+        """
+        SELECT
+            i.name,
+            i.item_name
+        FROM `tabItem` i
+        INNER JOIN `tabBin` b
+            ON b.item_code = i.name
+        WHERE i.disabled = 0
+          AND b.warehouse = 'Emergency Drug - SH'
+          AND (
+              i.name LIKE %(search)s
+              OR i.item_name LIKE %(search)s
+          )
+        GROUP BY i.name, i.item_name
+        HAVING SUM(IFNULL(b.actual_qty, 0)) > 0
+        ORDER BY i.item_name ASC
+        LIMIT %(start)s, %(page_len)s
+        """,
+        {
+            "search": search,
+            "start": start,
+            "page_len": page_len,
+        },
+    )

@@ -1054,3 +1054,6 @@ if "after_migrate" in globals():
         after_migrate = [after_migrate, "selvi_hospital.setup.warehouses.ensure_emergency_drug_warehouse"]
 else:
     after_migrate = ["selvi_hospital.setup.warehouses.ensure_emergency_drug_warehouse"]
+
+after_migrate.append("selvi_hospital.setup.emergency_drugs.ensure_emergency_drug_schema")
+after_migrate.append("selvi_hospital.setup.purchase_columns.ensure_purchase_warehouse_columns")
