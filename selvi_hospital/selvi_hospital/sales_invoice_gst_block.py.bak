@@ -1,0 +1,61 @@
+import json
+import frappe
+
+GST_TEMPLATE = "GST - CGST & SGST - SH"
+
+
+def block_sales_invoice_gst(doc, method=None):
+    if doc.doctype != "Sales Invoice" or doc.docstatus == 2:
+        return
+
+    for row in doc.items:
+        rates = row.get("item_tax_rate") or {}
+
+        if isinstance(rates, str):
+            try:
+                rates = json.loads(rates)
+            except (ValueError, TypeError):
+                rates = {}
+
+        # Read rates from the template if the item rate mapping is empty
+        if not rates and row.get("item_tax_template"):
+            template_name = row.item_tax_template
+            if frappe.db.exists("Item Tax Template", template_name):
+                template = frappe.get_doc("Item Tax Template", template_name)
+                rates = {
+                    tax.tax_type: tax.tax_rate
+                    for tax in template.taxes
+                }
+
+        cgst = next(
+            (v for k, v in rates.items() if "CGST" in k.upper()), 0
+        )
+        sgst = next(
+            (v for k, v in rates.items() if "SGST" in k.upper()), 0
+        )
+
+        # Preserve an existing display value if this handler runs again
+        if cgst or sgst:
+            row.custom_gst_rate_display = (
+                f"CGST {cgst}% + SGST {sgst}% (Included in MRP)"
+            )
+
+        # Prevent item GST from being calculated again on this invoice
+        row.item_tax_template = None
+        row.item_tax_rate = "{}"
+
+    # Remove only GST tax rows; preserve other tax rows
+    doc.taxes = [
+        tax for tax in doc.taxes
+        if not (
+            GST_TEMPLATE == (tax.get("item_tax_template") or "")
+            or any(
+                gst in (tax.get("account_head") or "").upper()
+                for gst in ("CGST", "SGST", "IGST")
+            )
+        )
+    ]
+
+    # Clear the invoice-level template only if it is a GST template
+    if "GST" in (doc.taxes_and_charges or "").upper():
+        doc.taxes_and_charges = None

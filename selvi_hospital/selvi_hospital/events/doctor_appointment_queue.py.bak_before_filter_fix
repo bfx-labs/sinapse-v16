@@ -1,0 +1,72 @@
+import frappe
+
+
+def get_logged_in_doctor_practitioner():
+    if frappe.session.user == "Administrator":
+        return None
+
+    if "Doctor" not in frappe.get_roles():
+        return None
+
+    return frappe.db.get_value(
+        "Healthcare Practitioner",
+        {"user_id": frappe.session.user},
+        "name"
+    )
+
+
+@frappe.whitelist()
+def get_doctor_appointment_summary():
+    practitioner = get_logged_in_doctor_practitioner()
+
+    if not practitioner:
+        return {
+            "total": 0,
+            "upcoming": 0,
+            "completed": 0,
+            "upcoming_names": [],
+            "completed_names": []
+        }
+
+    today = frappe.utils.today()
+
+    base_filters = {
+        "practitioner": practitioner,
+        "appointment_date": today
+    }
+
+    appointments = frappe.get_all(
+        "Patient Appointment",
+        filters=base_filters,
+        fields=["name", "status"]
+    )
+
+    names = [row.name for row in appointments]
+    completed_names = []
+    upcoming_names = []
+
+    if names:
+        completed_names = frappe.get_all(
+            "Patient Encounter",
+            filters={
+                "appointment": ["in", names],
+                "docstatus": 1
+            },
+            pluck="appointment"
+        )
+        completed_names = list(set(completed_names))
+
+        for appointment in appointments:
+            if (
+                appointment.name not in completed_names
+                and appointment.status not in ["Cancelled", "No Show", "Closed"]
+            ):
+                upcoming_names.append(appointment.name)
+
+    return {
+        "total": len(appointments),
+        "upcoming": len(upcoming_names),
+        "completed": len(completed_names),
+        "upcoming_names": upcoming_names,
+        "completed_names": completed_names
+    }

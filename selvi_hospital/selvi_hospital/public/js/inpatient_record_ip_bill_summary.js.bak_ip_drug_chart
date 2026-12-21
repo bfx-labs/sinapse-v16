@@ -1,0 +1,132 @@
+frappe.ui.form.on("Inpatient Record", {
+    refresh(frm) {
+        if (frm.is_new() || !frm.doc.name) return;
+
+        setTimeout(() => {
+            frm.remove_custom_button(__("Generate Billables"));
+            frm.remove_custom_button(__("Generate Billables"), __("Billing"));
+        }, 200);
+
+        // Prompt for No. of Days Stayed when Discharge is clicked (for single-room stays; multi-room uses exact occupancy rows)
+        if (frm.doc.status === "Admitted" && !frm.__discharge_days_hooked) {
+            frm.__discharge_days_hooked = true;
+            setTimeout(() => {
+                const btn = frm.page.wrapper
+                    .find("button")
+                    .filter(function () {
+                        return this.textContent.trim() === __("Discharge");
+                    });
+
+                const occupancies = (frm.doc.inpatient_occupancies || []).filter(r => r.service_unit);
+
+                if (btn.length && occupancies.length <= 1) {
+                    const orig_click = btn[0].onclick;
+                    btn.off("click").on("click", function (e) {
+                        if (frm.__days_confirmed) {
+                            frm.__days_confirmed = false;
+                            if (typeof orig_click === "function") return orig_click.call(this, e);
+                            return;
+                        }
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+
+                        const first_occ = occupancies[0];
+                        let default_days = frm.doc.custom_days_stayed || 1;
+                        if (!frm.doc.custom_days_stayed && first_occ?.check_in) {
+                            const diff_hrs = moment().diff(moment(first_occ.check_in), "hours", true);
+                            default_days = Math.max(1, Math.ceil(diff_hrs / 24));
+                        }
+
+                        frappe.prompt(
+                            [
+                                {
+                                    fieldname: "days_stayed",
+                                    fieldtype: "Int",
+                                    label: __("No. of Days Stayed (for Room Rent)"),
+                                    default: default_days,
+                                    reqd: 1
+                                }
+                            ],
+                            async (values) => {
+                                const days = Math.max(1, cint(values.days_stayed));
+                                await frappe.db.set_value("Inpatient Record", frm.doc.name, "custom_days_stayed", days);
+                                frm.doc.custom_days_stayed = days;
+                                frm.refresh_field("custom_days_stayed");
+                                frm.__days_confirmed = true;
+                                btn.trigger("click");
+                            },
+                            __("Confirm Stay Duration Before Discharge"),
+                            __("Continue to Discharge")
+                        );
+                    });
+                }
+            }, 300);
+        }
+
+        frm.add_custom_button(__("Record Advance Payment"), async () => {
+            const r = await frappe.db.get_value("Patient", frm.doc.patient, "customer");
+            const customer = r?.message?.customer;
+            if (!customer) {
+                frappe.msgprint(__("No Customer linked to Patient {0}.", [frm.doc.patient]));
+                return;
+            }
+            frappe.new_doc("Payment Entry", {
+                payment_type: "Receive",
+                party_type: "Customer",
+                party: customer,
+                custom_inpatient_record: frm.doc.name
+            });
+        }, __("Billing"));
+
+        frm.add_custom_button(__("Create IP Bill Summary"), () => {
+            frappe.call({
+                method: "selvi_hospital.ip_bill_summary.get_or_create_ip_bill_summary",
+                args: {
+                    inpatient_record: frm.doc.name
+                },
+                freeze: true,
+                freeze_message: __("Preparing IP Bill Summary..."),
+                callback(r) {
+                    if (r.message) {
+                        frappe.set_route("Form", "IP Bill Summary", r.message);
+                        return;
+                    }
+                    frappe.call({
+                        method: "selvi_hospital.sales_invoice.get_ip_bill_summary_data",
+                        args: { inpatient_record: frm.doc.name },
+                        freeze: true,
+                        freeze_message: __("Fetching Room Rent & Medicines..."),
+                        callback(res) {
+                            const data = res.message || {};
+                            frappe.model.with_doctype("IP Bill Summary", () => {
+                                const doc = frappe.model.get_new_doc("IP Bill Summary");
+                                doc.patient = data.patient || frm.doc.patient;
+                                doc.patient_name = data.patient_name || frm.doc.patient_name;
+                                doc.inpatient_record = frm.doc.name;
+                                doc.room_no = data.room_no || (frm.doc.inpatient_occupancies || []).slice().reverse().find(x => !x.left)?.service_unit || "";
+                                doc.bill_date = frappe.datetime.get_today();
+                                doc.room_charges = flt(data.room_charges);
+                                doc.medicines_consumables = flt(data.medicines_consumables);
+                                doc.custom_advance_paid = flt(data.custom_advance_paid);
+
+                                let total = 0;
+                                (data.items || []).forEach((row) => {
+                                    const child = frappe.model.add_child(doc, "Inpatient Record Item", "items");
+                                    Object.assign(child, row);
+                                    total += flt(child.amount);
+                                });
+
+                                doc.total_charges = total;
+                                doc.grand_total = Math.max(0, total - flt(doc.discount));
+                                doc.final_payable_amount = doc.grand_total;
+                                doc.balance_due = Math.max(0, doc.final_payable_amount - flt(doc.custom_advance_paid));
+
+                                frappe.set_route("Form", "IP Bill Summary", doc.name);
+                            });
+                        }
+                    });
+                }
+            });
+        }, __("Billing"));
+    }
+});

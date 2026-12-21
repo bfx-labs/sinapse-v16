@@ -1,0 +1,26 @@
+frappe.query_reports["Patient Follow-up"] = {
+    filters: [
+        {
+            fieldname: "follow_up_status",
+            label: __("Follow-up Status"),
+            fieldtype: "Select",
+            options: "\nUpcoming\nDue Today\nOverdue\nVisited"
+        },
+        {
+            fieldname: "patient",
+            label: __("Patient"),
+            fieldtype: "Link",
+            options: "Patient"
+        },
+        {
+            fieldname: "from_date",
+            label: __("From Date"),
+            fieldtype: "Date"
+        },
+        {
+            fieldname: "to_date",
+            label: __("To Date"),
+            fieldtype: "Date"
+        }
+    ]
+};

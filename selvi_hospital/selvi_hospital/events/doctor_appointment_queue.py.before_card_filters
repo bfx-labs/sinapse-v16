@@ -1,0 +1,69 @@
+import frappe
+
+
+def get_logged_in_doctor_practitioner():
+    """Return the Practitioner linked to the logged-in Doctor."""
+    if frappe.session.user == "Administrator":
+        return None
+
+    if "Doctor" not in frappe.get_roles():
+        return None
+
+    return frappe.db.get_value(
+        "Healthcare Practitioner",
+        {"user_id": frappe.session.user},
+        "name"
+    )
+
+
+@frappe.whitelist()
+def get_doctor_appointment_summary():
+    """Return today's appointment counts for the logged-in Doctor."""
+    practitioner = get_logged_in_doctor_practitioner()
+
+    if not practitioner:
+        return {
+            "total": 0,
+            "upcoming": 0,
+            "completed": 0
+        }
+
+    today = frappe.utils.today()
+
+    base = """
+        FROM `tabPatient Appointment` pa
+        WHERE pa.practitioner = %s
+          AND pa.appointment_date = %s
+    """
+
+    completed_condition = """
+        EXISTS (
+            SELECT 1
+            FROM `tabPatient Encounter` pe
+            WHERE pe.appointment = pa.name
+              AND pe.docstatus = 1
+        )
+    """
+
+    total = frappe.db.sql(
+        "SELECT COUNT(*) " + base,
+        (practitioner, today)
+    )[0][0]
+
+    completed = frappe.db.sql(
+        "SELECT COUNT(*) " + base + " AND " + completed_condition,
+        (practitioner, today)
+    )[0][0]
+
+    upcoming = frappe.db.sql(
+        "SELECT COUNT(*) " + base +
+        " AND NOT " + completed_condition +
+        " AND COALESCE(pa.status, '') NOT IN ('Cancelled', 'No Show', 'Closed')",
+        (practitioner, today)
+    )[0][0]
+
+    return {
+        "total": total,
+        "upcoming": upcoming,
+        "completed": completed
+    }

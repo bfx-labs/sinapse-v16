@@ -1,0 +1,64 @@
+import frappe
+def format_patient_name(doc, method=None):
+    for field in ("first_name", "middle_name", "last_name"):
+        value = getattr(doc, field, None)
+        if value:
+            setattr(doc, field, value.strip().title())
+
+    if doc.patient_name:
+        doc.patient_name = doc.patient_name.strip().title()
+
+
+@frappe.whitelist()
+def get_previous_patient_encounters(patient, current_encounter=None):
+    if not patient:
+        return []
+
+    if not frappe.has_permission("Patient", "read", patient):
+        frappe.throw("Not permitted to view this patient's records.")
+
+    filters = {
+        "patient": patient,
+        "docstatus": ["!=", 2]
+    }
+
+    if current_encounter:
+        filters["name"] = ["!=", current_encounter]
+
+    records = frappe.get_list(
+        "Patient Encounter",
+        filters=filters,
+        fields=["name", "encounter_date", "creation", "status",
+                "practitioner_name", "medical_department",
+                "custom_advice", "custom_investigation_findings", "custom_encounter_note"],
+        order_by="encounter_date desc, creation desc",
+        limit_page_length=0
+    )
+
+    result = []
+
+    for record in records:
+        doc = frappe.get_doc("Patient Encounter", record.name)
+
+        if not frappe.has_permission(
+            "Patient Encounter", "read", doc=doc
+        ):
+            continue
+
+        data = dict(record)
+
+        for field in (
+            "symptoms",
+            "diagnosis",
+            "drug_prescription",
+            "lab_test_prescription",
+            "procedure_prescription"
+        ):
+            data[field] = [
+                row.as_dict()
+                for row in doc.get(field, [])
+            ]
+
+        result.append(data)
+
+    return result

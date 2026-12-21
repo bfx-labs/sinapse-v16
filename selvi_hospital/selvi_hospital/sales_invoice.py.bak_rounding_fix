@@ -1,0 +1,123 @@
+import frappe
+from frappe.utils import flt
+
+
+def update_overall_discount(doc, method=None):
+    if doc.docstatus != 0:
+        return
+
+    # Keep Net Total and GST calculations unchanged.
+    doc.grand_total = flt(doc.net_total, 2)
+    doc.rounded_total = flt(doc.net_total, 2)
+
+    doc.base_grand_total = flt(doc.base_net_total, 2)
+    doc.base_rounded_total = flt(doc.base_net_total, 2)
+
+    doc.outstanding_amount = max(
+        flt(doc.grand_total)
+        - flt(doc.paid_amount)
+        - flt(doc.total_advance)
+        - flt(doc.write_off_amount),
+        0
+    )
+
+    doc.base_outstanding_amount = max(
+        flt(doc.base_grand_total)
+        - flt(doc.get("base_paid_amount"))
+        - flt(doc.get("base_total_advance"))
+        - flt(doc.get("base_write_off_amount")),
+        0
+    )
+
+    doc.patient_payable_amount = max(
+        flt(doc.outstanding_amount)
+        - flt(doc.total_insurance_coverage_amount),
+        0
+    )
+
+
+def set_inpatient_practitioner(doc, method=None):
+    if not doc.get("custom_inpatient_record"):
+        return
+
+    inpatient = frappe.get_cached_doc(
+        "Inpatient Record",
+        doc.custom_inpatient_record
+    )
+
+    practitioner = inpatient.get("primary_practitioner")
+
+    if practitioner:
+        doc.custom_doctor_name_ = frappe.db.get_value(
+            "Healthcare Practitioner",
+            practitioner,
+            "practitioner_name"
+        )
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def sales_invoice_batch_query(doctype, txt, searchfield, start, page_len, filters):
+    """Return available batches for the selected item and warehouse."""
+
+    filters = frappe.parse_json(filters) if isinstance(filters, str) else (filters or {})
+
+    item_code = filters.get("item_code")
+    warehouse = filters.get("warehouse")
+
+    if not item_code or not warehouse:
+        return []
+
+    from erpnext.stock.doctype.batch.batch import get_batch_qty
+
+    batches = get_batch_qty(
+        item_code=item_code,
+        warehouse=warehouse,
+        posting_date=filters.get("posting_date"),
+        posting_time=filters.get("posting_time"),
+        consider_negative_batches=False,
+    )
+
+    batch_names = [
+        batch.get("batch_no")
+        for batch in batches
+        if batch.get("batch_no")
+    ]
+
+    if not batch_names:
+        return []
+
+    batch_docs = frappe.get_all(
+        "Batch",
+        filters={
+            "name": ["in", batch_names],
+            "item": item_code,
+            "disabled": 0,
+        },
+        fields=["name", "batch_id", "item_name", "expiry_date"],
+    )
+
+    batch_map = {batch.name: batch for batch in batch_docs}
+    search_text = (txt or "").lower()
+    results = []
+
+    for batch_name in batch_names:
+        batch = batch_map.get(batch_name)
+
+        if not batch:
+            continue
+
+        if search_text and search_text not in batch_name.lower() and search_text not in (batch.batch_id or "").lower():
+            continue
+
+        results.append((
+            batch.name,
+            batch.batch_id,
+            batch.item_name,
+            batch.expiry_date,
+        ))
+
+    start = int(start or 0)
+    page_len = int(page_len or 10)
+
+    return results[start:start + page_len]

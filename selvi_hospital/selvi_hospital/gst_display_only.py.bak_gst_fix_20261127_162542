@@ -1,0 +1,47 @@
+import frappe
+from frappe.utils import flt
+
+
+def keep_gst_display_remove_tax(doc, method=None):
+    # Draft healthcare invoices only. Submitted invoices remain untouched.
+    if doc.docstatus != 0 or not doc.get("patient"):
+        return
+
+    taxes = list(doc.get("taxes") or [])
+    if not taxes:
+        return
+
+    cgst = 0
+    sgst = 0
+    total_gst = 0
+
+    for row in taxes:
+        amount = flt(row.get("tax_amount") or row.get("base_tax_amount"))
+        total_gst += amount
+
+        text = " ".join([
+            str(row.get("description") or ""),
+            str(row.get("account_head") or ""),
+            str(row.get("charge_type") or "")
+        ]).lower()
+
+        if "cgst" in text:
+            cgst += amount
+        elif "sgst" in text:
+            sgst += amount
+
+    # Find the existing display fields by their labels.
+    label_map = {
+        "cgst": cgst,
+        "sgst": sgst,
+        "total gst": total_gst,
+    }
+
+    for field in frappe.get_meta("Sales Invoice").fields:
+        label = (field.label or "").strip().lower()
+        if label in label_map and field.fieldtype in ("Currency", "Float"):
+            doc.set(field.fieldname, label_map[label])
+
+    # Remove actual tax rows so GST is not calculated, posted,
+    # or included in GST return data.
+    doc.set("taxes", [])

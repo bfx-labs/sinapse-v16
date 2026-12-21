@@ -1,0 +1,174 @@
+import frappe
+from frappe import _
+from frappe.utils import getdate
+
+
+def execute(filters=None):
+    filters = frappe._dict(filters or {})
+    today = getdate()
+
+    conditions = [
+        "r.parenttype = 'Patient'",
+        "r.parentfield = 'custom_follow_up_date'",
+        "(r.next_visit_date IS NOT NULL OR r.status = 'Visited')"
+    ]
+
+    values = {}
+
+    if filters.get("patient"):
+        conditions.append("r.parent = %(patient)s")
+        values["patient"] = filters.patient
+
+    if filters.get("from_date"):
+        conditions.append("r.next_visit_date >= %(from_date)s")
+        values["from_date"] = filters.from_date
+
+    if filters.get("to_date"):
+        conditions.append("r.next_visit_date <= %(to_date)s")
+        values["to_date"] = filters.to_date
+
+    query = """
+        SELECT
+            r.name AS review_id,
+            r.parent AS patient,
+            p.patient_name,
+            r.visited_date,
+            r.days,
+            r.intervals,
+            r.next_visit_date,
+            r.status AS review_status,
+            r.custom_patient_encounter AS patient_encounter
+        FROM `tabReview` r
+        INNER JOIN `tabPatient` p ON p.name = r.parent
+        WHERE {conditions}
+        ORDER BY
+            r.next_visit_date ASC,
+            p.patient_name ASC
+    """.format(conditions=" AND ".join(conditions))
+
+    records = frappe.db.sql(query, values, as_dict=True)
+
+    data = []
+
+    for row in records:
+        if row.review_status in ("Visited", "Completed"):
+            follow_up_status = "Visited"
+            row.review_status = "Visited"
+        elif row.next_visit_date:
+            next_date = getdate(row.next_visit_date)
+
+            if next_date < today:
+                follow_up_status = "Overdue"
+            elif next_date == today:
+                follow_up_status = "Due Today"
+            else:
+                follow_up_status = "Upcoming"
+        else:
+            continue
+
+        if filters.get("follow_up_status") and (
+            filters.follow_up_status != follow_up_status
+        ):
+            continue
+
+        if not frappe.has_permission("Patient", "read", row.patient):
+            continue
+
+        row["follow_up_status"] = follow_up_status
+        data.append(row)
+
+    columns = [
+        {
+            "fieldname": "patient",
+            "label": _("Patient"),
+            "fieldtype": "Link",
+            "options": "Patient",
+            "width": 140,
+            "sticky": True
+        },
+        {
+            "fieldname": "patient_name",
+            "label": _("Patient Name"),
+            "fieldtype": "Data",
+            "width": 160,
+            "sticky": True
+        },
+        {
+            "fieldname": "visited_date",
+            "label": _("Visited Date"),
+            "fieldtype": "Date",
+            "width": 110
+        },
+        {
+            "fieldname": "days",
+            "label": _("Interval Value"),
+            "fieldtype": "Int",
+            "width": 100
+        },
+        {
+            "fieldname": "intervals",
+            "label": _("Interval"),
+            "fieldtype": "Data",
+            "width": 100
+        },
+        {
+            "fieldname": "next_visit_date",
+            "label": _("Next Visit Date"),
+            "fieldtype": "Date",
+            "width": 120
+        },
+        {
+            "fieldname": "follow_up_status",
+            "label": _("Follow-up Status"),
+            "fieldtype": "Data",
+            "width": 130
+        },
+        {
+            "fieldname": "review_status",
+            "label": _("Review Status"),
+            "fieldtype": "Data",
+            "width": 110
+        },
+        {
+            "fieldname": "patient_encounter",
+            "label": _("Patient Encounter"),
+            "fieldtype": "Link",
+            "options": "Patient Encounter",
+            "width": 160
+        }
+    ]
+
+    summary = [
+        {
+            "label": _("Total Follow-ups"),
+            "value": len(data),
+            "datatype": "Int",
+            "indicator": "Blue"
+        },
+        {
+            "label": _("Upcoming"),
+            "value": sum(1 for r in data if r.follow_up_status == "Upcoming"),
+            "datatype": "Int",
+            "indicator": "Blue"
+        },
+        {
+            "label": _("Due Today"),
+            "value": sum(1 for r in data if r.follow_up_status == "Due Today"),
+            "datatype": "Int",
+            "indicator": "Orange"
+        },
+        {
+            "label": _("Overdue"),
+            "value": sum(1 for r in data if r.follow_up_status == "Overdue"),
+            "datatype": "Int",
+            "indicator": "Red"
+        },
+        {
+            "label": _("Visited"),
+            "value": sum(1 for r in data if r.follow_up_status == "Visited"),
+            "datatype": "Int",
+            "indicator": "Green"
+        }
+    ]
+
+    return columns, data, None, None, summary

@@ -1,0 +1,548 @@
+﻿async function update_advance_balance(frm) {
+    let allocatedAdvance = 0;
+    let fullAdvance = 0;
+    const paymentEntries = new Set();
+
+    for (const row of (frm.doc.advances || [])) {
+        if (
+            row.reference_type &&
+            row.reference_name &&
+            flt(row.allocated_amount) > 0
+        ) {
+            allocatedAdvance += flt(row.allocated_amount);
+
+            if (row.reference_type === "Payment Entry") {
+                paymentEntries.add(row.reference_name);
+            }
+        }
+    }
+
+    for (const paymentEntry of paymentEntries) {
+        const result = await frappe.db.get_value(
+            "Payment Entry",
+            paymentEntry,
+            "paid_amount"
+        );
+        fullAdvance += flt(result.message?.paid_amount);
+    }
+
+    const patientPayable = flt(frm.doc.patient_payable_amount);
+    const advanceBalance = Math.max(fullAdvance - allocatedAdvance, 0);
+    const patientBalance = Math.max(patientPayable - allocatedAdvance, 0);
+
+    if (flt(frm.doc.custom_advance_amount) !== fullAdvance) {
+        await frm.set_value("custom_advance_amount", fullAdvance);
+    }
+
+    if (flt(frm.doc.custom_advance_balance_amount) !== advanceBalance) {
+        await frm.set_value("custom_advance_balance_amount", advanceBalance);
+    }
+
+    if (flt(frm.doc.custom_balance_amount) !== patientBalance) {
+        await frm.set_value("custom_balance_amount", patientBalance);
+    }
+}
+frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        update_advance_balance(frm);
+    },
+    patient_payable_amount(frm) {
+        update_advance_balance(frm);
+    },
+    advances_add(frm) {
+        update_advance_balance(frm);
+    },
+    advances_remove(frm) {
+        update_advance_balance(frm);
+    },
+    validate(frm) {
+        update_advance_balance(frm);
+    }
+});
+
+frappe.ui.form.on("Sales Invoice Advance", {
+    allocated_amount(frm) {
+        update_advance_balance(frm);
+    },
+    reference_name(frm) {
+        update_advance_balance(frm);
+    },
+    reference_type(frm) {
+        update_advance_balance(frm);
+    }
+});
+
+async function sync_inpatient_practitioner(frm) {
+    const inpatient = frm.doc.custom_inpatient_record;
+    if (!inpatient) return;
+
+    const result = await frappe.db.get_value(
+        "Inpatient Record",
+        inpatient,
+        "primary_practitioner"
+    );
+
+    const practitioner = result.message?.primary_practitioner;
+    if (!practitioner) return;
+
+    await frm.set_value("ref_practitioner", practitioner);
+
+    const practitioner_result = await frappe.db.get_value(
+        "Healthcare Practitioner",
+        practitioner,
+        "practitioner_name"
+    );
+
+    const practitioner_name =
+        practitioner_result.message?.practitioner_name;
+
+    if (practitioner_name) {
+        await frm.set_value("custom_doctor_name_", practitioner_name);
+    }
+}
+
+frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        sync_inpatient_practitioner(frm);
+    },
+    custom_inpatient_record(frm) {
+        sync_inpatient_practitioner(frm);
+    }
+});
+
+
+// Fetch MRP and expiry from the selected Batch
+frappe.ui.form.on("Sales Invoice Item", {
+    batch_no: async function(frm, cdt, cdn) {
+        const row = locals[cdt][cdn];
+
+        if (!row.batch_no || !row.item_code) return;
+
+        const batchResponse = await frappe.db.get_value(
+            "Batch",
+            row.batch_no,
+            ["item", "custom_mrp", "expiry_date"]
+        );
+
+        const batch = batchResponse.message;
+
+        if (!batch) return;
+
+        if (batch.item !== row.item_code) {
+            frappe.msgprint(
+                __("Selected Batch does not belong to this Item.")
+            );
+            return;
+        }
+
+        let rate = flt(batch.custom_mrp || 0);
+
+        const itemResponse = await frappe.db.get_value(
+            "Item",
+            row.item_code,
+            ["item_group", "stock_uom", "custom_no_of_qtypacks"]
+        );
+
+        const item = itemResponse.message;
+
+        if (
+            item &&
+            item.item_group === "Tablets" &&
+            item.stock_uom === "Nos" &&
+            flt(item.custom_no_of_qtypacks) > 0
+        ) {
+            const packingQty = flt(item.custom_no_of_qtypacks);
+            const conversionFactor = flt(row.conversion_factor || 1);
+
+            rate = rate * conversionFactor / packingQty;
+        }
+
+        await frappe.model.set_value(cdt, cdn, "custom_mrp", rate);
+        await frappe.model.set_value(cdt, cdn, "rate", rate);
+
+        await frappe.model.set_value(
+            cdt, cdn, "custom_expiry_date",
+            batch.expiry_date || null
+        );
+    }
+});
+
+// OP: 5% discount | IP: 0% discount
+async function apply_op_ip_discount(frm) {
+    const discount = frm.doc.custom_inpatient_record ? 0 : 5;
+
+    for (const row of (frm.doc.items || [])) {
+        if (flt(row.discount_percentage) !== discount) {
+            await frappe.model.set_value(
+                row.doctype,
+                row.name,
+                "discount_percentage",
+                discount
+            );
+        }
+    }
+}
+
+frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        apply_op_ip_discount(frm);
+    },
+    custom_inpatient_record(frm) {
+        apply_op_ip_discount(frm);
+    },
+    items_add(frm) {
+        apply_op_ip_discount(frm);
+    }
+});
+
+frappe.ui.form.on("Sales Invoice Item", {
+    item_code(frm) {
+        apply_op_ip_discount(frm);
+    }
+});
+
+// Update Sales Invoice Stock column using the selected batch and warehouse
+async function update_sales_invoice_batch_stock(frm, cdt, cdn) {
+    const row = locals[cdt]?.[cdn];
+    if (!row) return;
+
+    const request_id = (row.__batch_stock_request_id || 0) + 1;
+    row.__batch_stock_request_id = request_id;
+
+    const warehouse = row.warehouse || frm.doc.set_warehouse;
+    console.log("[FIFO DEBUG] Item:", row.item_code);
+    console.log("[FIFO DEBUG] Warehouse:", warehouse);
+    console.log("[FIFO DEBUG] Existing batch:", row.batch_no);
+
+
+    if (!row.item_code || !row.batch_no || !warehouse) {
+        await frappe.model.set_value(cdt, cdn, "custom_stock", 0);
+        return;
+    }
+
+    try {
+        const r = await frappe.call({
+            method: "erpnext.stock.doctype.batch.batch.get_batch_qty",
+            args: {
+                batch_no: row.batch_no,
+                warehouse: warehouse,
+                item_code: row.item_code,
+                posting_date: frm.doc.posting_date,
+                posting_time: frm.doc.posting_time
+            }
+        });
+
+        if (row.__batch_stock_request_id !== request_id) return;
+
+        await frappe.model.set_value(
+            cdt,
+            cdn,
+            "custom_stock",
+            flt(r.message)
+        );
+
+    } catch (error) {
+        console.error("Sales Invoice batch stock lookup failed:", error);
+    }
+}
+
+frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        (frm.doc.items || []).forEach(row => {
+            update_sales_invoice_batch_stock(frm, row.doctype, row.name);
+        });
+    },
+
+    set_warehouse(frm) {
+        (frm.doc.items || []).forEach(row => {
+            update_sales_invoice_batch_stock(frm, row.doctype, row.name);
+        });
+    }
+});
+
+frappe.ui.form.on("Sales Invoice Item", {
+    item_code(frm, cdt, cdn) {
+        update_sales_invoice_batch_stock(frm, cdt, cdn);
+    },
+
+    batch_no(frm, cdt, cdn) {
+        update_sales_invoice_batch_stock(frm, cdt, cdn);
+    },
+
+    warehouse(frm, cdt, cdn) {
+        update_sales_invoice_batch_stock(frm, cdt, cdn);
+    }
+});
+
+// Update Sales Invoice Stock column using the selected batch and warehouse
+async function update_sales_invoice_batch_stock(frm, cdt, cdn) {
+    const row = locals[cdt]?.[cdn];
+    if (!row) return;
+
+    const request_id = (row.__batch_stock_request_id || 0) + 1;
+    row.__batch_stock_request_id = request_id;
+
+    const warehouse = row.warehouse || frm.doc.set_warehouse;
+
+    if (!row.item_code || !row.batch_no || !warehouse) {
+        await frappe.model.set_value(cdt, cdn, "custom_stock", 0);
+        return;
+    }
+
+    try {
+        const r = await frappe.call({
+            method: "erpnext.stock.doctype.batch.batch.get_batch_qty",
+            args: {
+                batch_no: row.batch_no,
+                warehouse: warehouse,
+                item_code: row.item_code,
+                posting_date: frm.doc.posting_date,
+                posting_time: frm.doc.posting_time
+            }
+        });
+
+        if (row.__batch_stock_request_id !== request_id) return;
+
+        await frappe.model.set_value(
+            cdt,
+            cdn,
+            "custom_stock",
+            flt(r.message)
+        );
+
+    } catch (error) {
+        console.error("Sales Invoice batch stock lookup failed:", error);
+    }
+}
+
+frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        (frm.doc.items || []).forEach(row => {
+            update_sales_invoice_batch_stock(frm, row.doctype, row.name);
+        });
+    },
+
+    set_warehouse(frm) {
+        (frm.doc.items || []).forEach(row => {
+            update_sales_invoice_batch_stock(frm, row.doctype, row.name);
+        });
+    }
+});
+
+frappe.ui.form.on("Sales Invoice Item", {
+    item_code(frm, cdt, cdn) {
+        update_sales_invoice_batch_stock(frm, cdt, cdn);
+    },
+
+    batch_no(frm, cdt, cdn) {
+        update_sales_invoice_batch_stock(frm, cdt, cdn);
+    },
+
+    warehouse(frm, cdt, cdn) {
+        update_sales_invoice_batch_stock(frm, cdt, cdn);
+    }
+});
+
+// Automatically select the earliest-expiring batch with positive stock (FEFO)
+async function set_first_available_sales_invoice_batch(frm, cdt, cdn) {
+    const row = locals[cdt]?.[cdn];
+
+    if (!row || !row.item_code || row.batch_no) return;
+
+    const requestId = (row.__auto_batch_request_id || 0) + 1;
+    row.__auto_batch_request_id = requestId;
+
+    const warehouse = row.warehouse || frm.doc.set_warehouse;
+
+    if (!warehouse) {
+        const retryCount = (row.__auto_batch_retry_count || 0) + 1;
+        row.__auto_batch_retry_count = retryCount;
+
+        if (retryCount <= 5) {
+            setTimeout(() => {
+                if (!row.batch_no) {
+                    set_first_available_sales_invoice_batch(frm, cdt, cdn);
+                }
+            }, 500);
+        }
+        return;
+    }
+
+    row.__auto_batch_retry_count = 0;
+
+    try {
+        const itemResponse = await frappe.db.get_value(
+            "Item",
+            row.item_code,
+            "has_batch_no"
+        );
+
+        if (row.__auto_batch_request_id !== requestId) return;
+        if (!itemResponse.message?.has_batch_no) return;
+
+        const response = await frappe.call({
+            method: "erpnext.stock.doctype.serial_and_batch_bundle.serial_and_batch_bundle.get_auto_data",
+            args: {
+                item_code: row.item_code,
+                warehouse: warehouse,
+                company: frm.doc.company,
+                posting_date: frm.doc.posting_date,
+                posting_time: frm.doc.posting_time,
+                has_batch_no: 1,
+                based_on: "Expiry"
+            }
+        });
+
+        if (row.__auto_batch_request_id !== requestId) return;
+        if (row.batch_no) return;
+
+        const batches = response.message || [];
+
+        const availableBatches = batches.filter(
+            batch => batch.batch_no && flt(batch.qty) > 0
+        );
+
+        const firstBatch = availableBatches[0];
+
+        if (firstBatch) {
+            await frappe.model.set_value(
+                cdt,
+                cdn,
+                "batch_no",
+                firstBatch.batch_no
+            );
+        }
+
+    } catch (error) {
+        console.error("Automatic FEFO batch selection failed:", error);
+        frappe.msgprint(
+            __("Unable to fetch available batches for {0}.", [row.item_code])
+        );
+    }
+}
+
+frappe.ui.form.on("Sales Invoice Item", {
+    item_code(frm, cdt, cdn) {
+        set_first_available_sales_invoice_batch(frm, cdt, cdn);
+    },
+
+    warehouse(frm, cdt, cdn) {
+        set_first_available_sales_invoice_batch(frm, cdt, cdn);
+    }
+});
+
+
+
+// Current Stock display above Sales Invoice Items table
+
+
+// Position Current Stock at the top-right edge of the Items table.
+function position_current_stock_display(frm) {
+    const stockField = frm.fields_dict.custom_current_stock_display;
+    const itemsField = frm.fields_dict.items;
+
+    if (!stockField || !itemsField) return;
+
+    const grid = itemsField.$wrapper.find(".form-grid").first();
+    if (!grid.length) return;
+
+    stockField.$wrapper
+        .detach()
+        .css({
+            width: "100%",
+            margin: "0 0 4px 0",
+            padding: "0"
+        })
+        .insertBefore(grid);
+}
+\nasync function show_sales_invoice_current_stock(frm, cdt, cdn) {\n    position_current_stock_display(frm);
+    const row = locals[cdt]?.[cdn];
+    const wrapper = frm.fields_dict.custom_current_stock_display?.$wrapper;
+
+    if (!wrapper) return;
+
+    const request_id = (frm.__sales_current_stock_request_id || 0) + 1;
+    frm.__sales_current_stock_request_id = request_id;
+
+    const warehouse = row?.warehouse || frm.doc.set_warehouse;
+
+    if (!row?.item_code || !row?.batch_no || !warehouse) {
+        wrapper.html(`
+            <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;color:#c0392b;font-size:18px;font-weight:bold;padding:5px 8px;">
+                Current Stock: <span>0</span>
+            </div>
+        `);
+        return;
+    }
+
+    try {
+        const r = await frappe.call({
+            method: "erpnext.stock.doctype.batch.batch.get_batch_qty",
+            args: {
+                batch_no: row.batch_no,
+                warehouse: warehouse,
+                item_code: row.item_code,
+                posting_date: frm.doc.posting_date,
+                posting_time: frm.doc.posting_time
+            }
+        });
+
+        if (frm.__sales_current_stock_request_id !== request_id) return;
+
+        const qty = flt(r.message);
+
+        wrapper.html(`
+            <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;color:#c0392b;font-size:18px;font-weight:bold;padding:5px 8px;">
+                Current Stock: <span>${format_number(qty)}</span>
+            </div>
+        `);
+
+    } catch (error) {
+        if (frm.__sales_current_stock_request_id !== request_id) return;
+        console.error("Sales Invoice batch stock lookup failed:", error);
+        wrapper.html(`
+            <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;color:#c0392b;font-size:18px;font-weight:bold;padding:5px 8px;">
+                Current Stock: <span>Unable to fetch</span>
+            </div>
+        `);
+    }
+}
+
+
+frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        frm.fields_dict.items?.$wrapper.find("label.control-label").hide();
+
+        const rows = frm.doc.items || [];
+        const last_row = [...rows].reverse().find(row => row.item_code);
+
+        if (last_row) {
+            show_sales_invoice_current_stock(frm, last_row.doctype, last_row.name);
+        } else {
+            frm.fields_dict.custom_current_stock_display?.$wrapper.empty();
+        }
+    },
+
+    set_warehouse(frm) {
+        const rows = frm.doc.items || [];
+        const last_row = [...rows].reverse().find(row => row.item_code);
+
+        if (last_row) {
+            show_sales_invoice_current_stock(frm, last_row.doctype, last_row.name);
+        }
+    }
+});
+
+frappe.ui.form.on("Sales Invoice Item", {
+    item_code(frm, cdt, cdn) {
+        show_sales_invoice_current_stock(frm, cdt, cdn);
+    },
+
+    batch_no(frm, cdt, cdn) {
+        show_sales_invoice_current_stock(frm, cdt, cdn);
+    },
+
+    warehouse(frm, cdt, cdn) {
+        show_sales_invoice_current_stock(frm, cdt, cdn);
+    }
+});

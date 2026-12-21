@@ -1,0 +1,54 @@
+﻿function update_advance_balance(frm) {
+    let allocatedAdvance = 0;
+
+    (frm.doc.advances || []).forEach(row => {
+        if (
+            row.reference_type &&
+            row.reference_name &&
+            flt(row.allocated_amount) > 0
+        ) {
+            allocatedAdvance += flt(row.allocated_amount);
+        }
+    });
+
+    const patientPayable = flt(frm.doc.patient_payable_amount);
+    const balance = Math.max(patientPayable - allocatedAdvance, 0);
+
+    if (flt(frm.doc.custom_advance_amount) !== allocatedAdvance) {
+        frm.set_value("custom_advance_amount", allocatedAdvance);
+    }
+
+    if (flt(frm.doc.custom_balance_amount) !== balance) {
+        frm.set_value("custom_balance_amount", balance);
+    }
+}
+
+frappe.ui.form.on("Sales Invoice", {
+    refresh(frm) {
+        update_advance_balance(frm);
+    },
+    patient_payable_amount(frm) {
+        update_advance_balance(frm);
+    },
+    advances_add(frm) {
+        update_advance_balance(frm);
+    },
+    advances_remove(frm) {
+        update_advance_balance(frm);
+    },
+    validate(frm) {
+        update_advance_balance(frm);
+    }
+});
+
+frappe.ui.form.on("Sales Invoice Advance", {
+    allocated_amount(frm) {
+        update_advance_balance(frm);
+    },
+    reference_name(frm) {
+        update_advance_balance(frm);
+    },
+    reference_type(frm) {
+        update_advance_balance(frm);
+    }
+});

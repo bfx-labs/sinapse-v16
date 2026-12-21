@@ -1,0 +1,120 @@
+import frappe
+from frappe.utils import getdate, add_days, add_months
+
+
+def get_interval_details(doc):
+    interval = doc.custom_follow_up_interval
+
+    values = {
+        "Days": doc.custom_follow_up_days,
+        "Weeks": doc.custom_follow_up_weeks,
+        "Months": doc.custom_follow_up_months,
+    }
+
+    value = values.get(interval)
+
+    # Follow-up is optional. Skip scheduling if its details are incomplete.
+    if interval not in values or not value or value <= 0:
+        return None
+
+    visits = doc.custom_number_of_visits or 1
+
+    if visits < 1:
+        return None
+
+    return interval, value, visits
+
+
+def calculate_visit_date(start_date, interval, value, visit_number):
+    multiplier = value * visit_number
+
+    if interval == "Days":
+        return add_days(start_date, multiplier)
+
+    if interval == "Weeks":
+        return add_days(start_date, multiplier * 7)
+
+    if interval == "Months":
+        return add_months(start_date, multiplier)
+
+
+def set_follow_up_date(doc, method=None):
+    details = get_interval_details(doc)
+
+    if not details:
+        doc.custom_follow_up_date = None
+        return
+
+    if not doc.encounter_date:
+        frappe.throw("Please select Encounter Date before scheduling follow-ups.")
+
+    interval, value, visits = details
+
+    doc.custom_follow_up_date = calculate_visit_date(
+        getdate(doc.encounter_date), interval, value, 1
+    )
+
+
+def sync_patient_follow_up(doc, method=None):
+    if not doc.patient:
+        return
+
+    patient = frappe.get_doc("Patient", doc.patient)
+
+    existing_rows = [
+        row for row in patient.get("custom_follow_up_date") or []
+        if row.custom_patient_encounter == doc.name
+    ]
+
+    details = get_interval_details(doc)
+
+    if not details:
+        for row in existing_rows:
+            if row.status not in ("Visited", "Completed"):
+                patient.remove(row)
+
+        if existing_rows:
+            patient.save(ignore_permissions=True)
+        return
+
+    interval, value, visits = details
+
+    if not doc.encounter_date:
+        frappe.throw("Please select Encounter Date before scheduling follow-ups.")
+
+    # Preserve completed visits.
+    completed_rows = [
+        row for row in existing_rows
+        if row.status in ("Visited", "Completed")
+    ]
+
+    # Remove only pending entries so they can be regenerated.
+    for row in existing_rows:
+        if row.status not in ("Visited", "Completed"):
+            patient.remove(row)
+
+    interval_labels = {
+        "Days": "Days",
+        "Weeks": "Weeks",
+        "Months": "Months",
+    }
+
+    start_date = getdate(doc.encounter_date)
+
+    # Completed visits count toward the requested total.
+    remaining_visits = max(0, visits - len(completed_rows))
+
+    for index in range(len(completed_rows) + 1,
+                       len(completed_rows) + remaining_visits + 1):
+
+        row = patient.append("custom_follow_up_date", {})
+        row.visited_date = start_date
+        row.days = value
+        row.intervals = interval_labels[interval]
+        row.next_visit_date = calculate_visit_date(
+            start_date, interval, value, index
+        )
+        row.status = "Not Visited"
+        row.custom_patient_encounter = doc.name
+
+    patient.save(ignore_permissions=True)

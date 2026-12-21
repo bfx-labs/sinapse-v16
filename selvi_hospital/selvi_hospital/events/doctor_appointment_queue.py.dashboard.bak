@@ -1,0 +1,89 @@
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+
+
+@frappe.whitelist()
+def get_logged_in_doctor_practitioner():
+    if "Doctor" not in frappe.get_roles():
+        frappe.throw("This appointment queue is available only to Doctors.")
+
+    return frappe.db.get_value(
+        "Healthcare Practitioner",
+        {"user_id": frappe.session.user},
+        "name"
+    )
+
+
+def mark_appointment_completed(doc, method=None):
+    if doc.docstatus != 1 or not doc.appointment:
+        return
+
+    if not frappe.db.exists("Patient Appointment", doc.appointment):
+        return
+
+    frappe.db.set_value(
+        "Patient Appointment",
+        doc.appointment,
+        "custom_encounter_submitted",
+        1,
+        update_modified=False
+    )
+
+    practitioner = frappe.db.get_value(
+        "Patient Appointment",
+        doc.appointment,
+        "practitioner"
+    )
+
+    doctor_user = None
+    if practitioner:
+        doctor_user = frappe.db.get_value(
+            "Healthcare Practitioner",
+            practitioner,
+            "user_id"
+        )
+
+    if doctor_user:
+        frappe.publish_realtime(
+            "doctor_appointment_queue_refresh",
+            {"appointment": doc.appointment},
+            user=doctor_user
+        )
+
+
+def install():
+    if not frappe.db.exists(
+        "Custom Field",
+        {"dt": "Patient Appointment", "fieldname": "custom_encounter_submitted"}
+    ):
+        create_custom_field("Patient Appointment", {
+            "fieldname": "custom_encounter_submitted",
+            "label": "Encounter Submitted",
+            "fieldtype": "Check",
+            "default": "0",
+            "hidden": 1,
+            "read_only": 1,
+            "no_copy": 1,
+            "insert_after": "custom_entry"
+        })
+
+    frappe.db.sql("""
+        UPDATE `tabPatient Appointment`
+        SET custom_encounter_submitted = 0
+        WHERE custom_encounter_submitted IS NULL
+    """)
+
+    frappe.db.sql("""
+        UPDATE `tabPatient Appointment` pa
+        SET custom_encounter_submitted = 1
+        WHERE EXISTS (
+            SELECT 1
+            FROM `tabPatient Encounter` pe
+            WHERE pe.appointment = pa.name
+              AND pe.docstatus = 1
+        )
+    """)
+
+    frappe.db.commit()
+    frappe.clear_cache()
+    print("Doctor appointment queue field installed and existing submitted encounters synchronized.")

@@ -1,0 +1,74 @@
+import json
+import frappe
+from frappe.utils import flt
+
+
+def block_sales_invoice_gst(doc, method=None):
+    """
+    Sales Invoice:
+    - GST is already included in the MRP.
+    - Show CGST/SGST as informational details only.
+    - Do not apply GST as invoice taxes.
+    - Preserve the existing discounted item amounts.
+    """
+
+    if doc.doctype != "Sales Invoice" or doc.docstatus == 2:
+        return
+
+    for row in doc.items:
+        rates = {}
+        item_code = row.get("item_code")
+
+        # Read the GST template from Item Master.
+        if item_code:
+            item = frappe.get_cached_doc("Item", item_code)
+
+            for item_tax in item.get("taxes", []):
+                template_name = item_tax.get("item_tax_template")
+
+                if template_name and frappe.db.exists(
+                    "Item Tax Template", template_name
+                ):
+                    template = frappe.get_cached_doc(
+                        "Item Tax Template", template_name
+                    )
+
+                    rates = {
+                        tax.tax_type: flt(tax.tax_rate)
+                        for tax in template.taxes
+                    }
+                    break
+
+        cgst = next(
+            (rate for account, rate in rates.items()
+             if "CGST" in account.upper()),
+            0
+        )
+        sgst = next(
+            (rate for account, rate in rates.items()
+             if "SGST" in account.upper()),
+            0
+        )
+
+        if cgst or sgst:
+            row.custom_gst_rate_display = (
+                f"CGST {cgst:g}% + SGST {sgst:g}% (Included in MRP)"
+            )
+
+        # Remove tax application from this Sales Invoice item only.
+        row.item_tax_template = None
+        row.item_tax_rate = "{}"
+
+    # Remove actual GST rows from Sales Invoice.
+    doc.set("taxes", [])
+    doc.taxes_and_charges = None
+
+    # Remove orphaned item-wise tax references.
+    doc.item_wise_tax_details = "{}"
+
+    # GST must not increase the payable amount.
+    doc.total_taxes_and_charges = 0
+    doc.base_total_taxes_and_charges = 0
+
+    doc.grand_total = flt(doc.net_total, 2)
+    doc.base_grand_total = flt(doc.base_net_total, 2)

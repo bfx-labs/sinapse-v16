@@ -1,0 +1,40 @@
+import json
+
+def block_sales_invoice_gst(doc, method=None):
+    if doc.doctype != "Sales Invoice" or doc.docstatus == 2:
+        return
+
+    for row in doc.items:
+        rates = row.get("item_tax_rate") or "{}"
+
+        try:
+            rates = json.loads(rates) if isinstance(rates, str) else rates
+        except (ValueError, TypeError):
+            rates = {}
+
+        cgst = next(
+            (v for k, v in rates.items() if "CGST" in k.upper()), 0
+        )
+        sgst = next(
+            (v for k, v in rates.items() if "SGST" in k.upper()), 0
+        )
+
+        row.custom_gst_rate_display = (
+            f"CGST {cgst}% + SGST {sgst}% (Included in MRP)"
+            if cgst or sgst else ""
+        )
+
+        row.item_tax_template = None
+        row.item_tax_rate = "{}"
+
+    doc.set("taxes", [])
+    doc.taxes_and_charges = None
+    doc.total_taxes_and_charges = 0
+    doc.base_total_taxes_and_charges = 0
+
+    doc.grand_total = doc.total
+    doc.base_grand_total = doc.base_total
+    doc.rounding_adjustment = 0
+    doc.base_rounding_adjustment = 0
+    doc.rounded_total = round(doc.grand_total)
+    doc.base_rounded_total = round(doc.base_grand_total)

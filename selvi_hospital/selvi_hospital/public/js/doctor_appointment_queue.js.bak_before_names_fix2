@@ -1,0 +1,180 @@
+(function () {
+    const doctype = "Patient Appointment";
+    const prototype = frappe.views?.ListView?.prototype;
+
+    if (!prototype || prototype.__doctorOnlyDashboardPatched) return;
+
+    prototype.__doctorOnlyDashboardPatched = true;
+
+    const originalSetupView = prototype.setup_view;
+
+    prototype.setup_view = function () {
+        const result = originalSetupView.apply(this, arguments);
+
+        if (this.doctype !== doctype || this.__doctorDashboardStarted) {
+            return result;
+        }
+
+        this.__doctorDashboardStarted = true;
+
+        if (
+            frappe.session.user === "Administrator" ||
+            !frappe.user.has_role("Doctor")
+        ) {
+            return result;
+        }
+
+        const listview = this;
+        let practitioner = null;
+        let summaryData = null;
+        let applyingFilters = false;
+
+        async function applyCardFilter(type) {
+            if (!practitioner || !summaryData || applyingFilters) return;
+
+            applyingFilters = true;
+
+            const filters = [
+                [doctype, "practitioner", "=", practitioner],
+                [doctype, "appointment_date", "=", frappe.datetime.get_today()]
+            ];
+
+            if (type === "upcoming" || type === "completed") {
+                const names = type === "upcoming"
+                    ? summaryData.upcoming_names
+                    : summaryData.completed_names;
+
+                filters.push([
+                    doctype,
+                    "name",
+                    "in",
+                    names.length ? names : ["__no_matching_appointments__"]
+                ]);
+            }
+
+            try {
+                // Wait until existing filters are completely cleared.
+                await listview.filter_area.clear(false);
+
+                // Wait until the selected card filters are applied.
+                await listview.filter_area.add(filters, false);
+
+                // Refresh only after all filters have been applied.
+                listview.start = 0;
+                listview.refresh();
+
+            } catch (error) {
+                console.error("Doctor appointment filter error:", error);
+                frappe.msgprint(__("Unable to apply appointment filters."));
+            } finally {
+                applyingFilters = false;
+            }
+        }
+
+        function renderDashboard(data) {
+            summaryData = data;
+
+            const $main = $(listview.page.wrapper)
+                .find(".layout-main-section")
+                .first();
+
+            if (!$main.length) return;
+
+            if (!$main.find(".doctor-appointment-summary").length) {
+                $main.prepend(`
+                    <div class="doctor-appointment-summary"
+                         style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+                         gap:15px;margin:15px 0 20px;">
+
+                        <div class="doctor-summary-card doctor-card-total"
+                             style="cursor:pointer;background:#eaf2ff;border-radius:10px;padding:18px;">
+                            <div>Today's Total</div>
+                            <div class="doctor-summary-total"
+                                 style="font-size:28px;font-weight:700;color:#2563eb;">0</div>
+                            <small>Click to view all today's appointments</small>
+                        </div>
+
+                        <div class="doctor-summary-card doctor-card-upcoming"
+                             style="cursor:pointer;background:#fff7df;border-radius:10px;padding:18px;">
+                            <div>Today's Upcoming</div>
+                            <div class="doctor-summary-upcoming"
+                                 style="font-size:28px;font-weight:700;color:#b7791f;">0</div>
+                            <small>Click to view upcoming appointments</small>
+                        </div>
+
+                        <div class="doctor-summary-card doctor-card-completed"
+                             style="cursor:pointer;background:#e8f7ee;border-radius:10px;padding:18px;">
+                            <div>Today's Completed</div>
+                            <div class="doctor-summary-completed"
+                                 style="font-size:28px;font-weight:700;color:#15803d;">0</div>
+                            <small>Click to view completed appointments</small>
+                        </div>
+                    </div>
+                `);
+
+                const $summary = $main.find(".doctor-appointment-summary");
+
+                $summary.on("click", ".doctor-card-total", function () {
+                    applyCardFilter("total");
+                });
+
+                $summary.on("click", ".doctor-card-upcoming", function () {
+                    applyCardFilter("upcoming");
+                });
+
+                $summary.on("click", ".doctor-card-completed", function () {
+                    applyCardFilter("completed");
+                });
+            }
+
+            const $summary = $main.find(".doctor-appointment-summary");
+
+            $summary.find(".doctor-summary-total").text(data.total);
+            $summary.find(".doctor-summary-upcoming").text(data.upcoming);
+            $summary.find(".doctor-summary-completed").text(data.completed);
+        }
+
+        frappe.call({
+            method: "selvi_hospital.events.doctor_appointment_queue.get_logged_in_doctor_practitioner",
+
+            callback: async function (r) {
+                practitioner = r.message;
+
+                if (!practitioner) return;
+
+                try {
+                    // Apply the Doctor restriction and today's date first.
+                    await listview.filter_area.clear(false);
+
+                    await listview.filter_area.add([
+                        [doctype, "practitioner", "=", practitioner],
+                        [doctype, "appointment_date", "=", frappe.datetime.get_today()]
+                    ], false);
+
+                    listview.start = 0;
+                    listview.refresh();
+
+                    frappe.call({
+                        method: "selvi_hospital.events.doctor_appointment_queue.get_doctor_appointment_summary",
+
+                        callback: function (response) {
+                            renderDashboard(response.message || {
+                                total: 0,
+                                upcoming: 0,
+                                completed: 0,
+                                upcoming_names: [],
+                                completed_names: []
+                            });
+                        }
+                    });
+
+                } catch (error) {
+                    console.error("Doctor appointment dashboard error:", error);
+                    frappe.msgprint(__("Unable to load the Doctor appointment dashboard."));
+                }
+            }
+        });
+
+        return result;
+    };
+})();

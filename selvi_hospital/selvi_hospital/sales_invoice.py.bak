@@ -1,0 +1,78 @@
+
+import frappe
+from frappe.utils import flt
+
+
+def update_overall_discount(doc, method=None):
+    if doc.docstatus != 0:
+        return
+
+    # OP: Apply Item Master discount.
+    # IP: Preserve the existing IP Bill Summary discount.
+    if not doc.get("custom_inpatient_record"):
+        total_discount = 0
+        mrp_total = 0
+
+        for row in doc.items:
+            discount_percent = 0
+
+            if row.item_code:
+                discount_percent = flt(
+                    frappe.db.get_value(
+                        "Item", row.item_code, "custom_discount"
+                    )
+                )
+
+            mrp = (
+                flt(row.price_list_rate)
+                or flt(row.get("custom_mrp"))
+                or flt(row.rate)
+            )
+            qty = flt(row.qty)
+
+            row.custom_discount_percentage = discount_percent
+            row.discount_percentage = 0
+            row.discount_amount = 0
+
+            total_discount += mrp * qty * discount_percent / 100
+            mrp_total += mrp * qty
+
+        doc.apply_discount_on = "Grand Total"
+        doc.additional_discount_percentage = 0
+        doc.discount_amount = flt(total_discount, 2)
+        doc.custom_overall_discount = (
+            flt(total_discount / mrp_total * 100, 3)
+            if mrp_total else 0
+        )
+
+    # Calculate GST normally. Do not modify tax rates or tax amounts.
+    doc.calculate_taxes_and_totals()
+
+    # GST is displayed but excluded from the payable total.
+    doc.grand_total = flt(doc.net_total, 2)
+    doc.rounded_total = flt(doc.net_total, 2)
+    doc.base_grand_total = flt(doc.base_net_total, 2)
+    doc.base_rounded_total = flt(doc.base_net_total, 2)
+
+    # Remaining payable amount.
+    doc.outstanding_amount = max(
+        flt(doc.grand_total)
+        - flt(doc.paid_amount)
+        - flt(doc.total_advance)
+        - flt(doc.write_off_amount),
+        0
+    )
+
+    doc.base_outstanding_amount = max(
+        flt(doc.base_grand_total)
+        - flt(doc.base_paid_amount)
+        - flt(doc.base_total_advance)
+        - flt(doc.base_write_off_amount),
+        0
+    )
+
+    doc.patient_payable_amount = max(
+        flt(doc.outstanding_amount)
+        - flt(doc.total_insurance_coverage_amount),
+        0
+    )

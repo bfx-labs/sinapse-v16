@@ -1,0 +1,43 @@
+import frappe
+from frappe.utils import flt
+
+
+def apply_cash_tendered_to_payment_entry(doc, method=None):
+    """Use actual cash received for Sales Invoice cash payments."""
+
+    if doc.docstatus != 0:
+        return
+
+    if doc.payment_type != "Receive" or doc.mode_of_payment != "Cash":
+        return
+
+    references = doc.get("references") or []
+
+    # Do not interfere with advances or unrelated payment references.
+    if not any(row.reference_doctype == "Sales Invoice" for row in references):
+        return
+
+    if any(row.reference_doctype != "Sales Invoice" for row in references):
+        frappe.throw("Please process Sales Invoice payments separately.")
+
+    if doc.custom_cash_tendered is None or flt(doc.custom_cash_tendered) <= 0:
+        frappe.throw("Please enter the actual amount in Cash Received.")
+
+    if doc.paid_from_account_currency != doc.paid_to_account_currency:
+        frappe.throw(
+            "Cash Received allocation requires matching party and cash account currencies."
+        )
+
+    remaining = flt(doc.custom_cash_tendered)
+    total_allocated = 0
+
+    for row in references:
+        outstanding = max(flt(row.outstanding_amount), 0)
+        allocated = min(remaining, outstanding)
+
+        row.allocated_amount = allocated
+        total_allocated += allocated
+        remaining -= allocated
+
+    doc.paid_amount = total_allocated
+    doc.custom_change_to_return = max(remaining, 0)

@@ -1,0 +1,34 @@
+import frappe
+from frappe.utils import flt
+
+
+def remove_gst_from_payable(doc, method=None):
+    if doc.docstatus != 0 or not doc.get("patient"):
+        return
+
+    # Preserve the calculated GST for display before removing tax rows.
+    gst_values = {"cgst": 0, "sgst": 0, "total gst": 0}
+
+    for row in doc.get("taxes") or []:
+        amount = flt(row.tax_amount)
+        label = " ".join([
+            str(row.get("description") or ""),
+            str(row.get("account_head") or "")
+        ]).lower()
+
+        gst_values["total gst"] += amount
+
+        if "cgst" in label:
+            gst_values["cgst"] += amount
+        elif "sgst" in label:
+            gst_values["sgst"] += amount
+
+    # Preserve GST in existing display-only fields, if present.
+    for field in frappe.get_meta("Sales Invoice").fields:
+        label = (field.label or "").strip().lower()
+        if label in gst_values and field.fieldtype in ("Currency", "Float"):
+            doc.set(field.fieldname, gst_values[label])
+
+    # Remove GST from actual invoice taxes and recalculate standard totals.
+    doc.set("taxes", [])
+    doc.calculate_taxes_and_totals()

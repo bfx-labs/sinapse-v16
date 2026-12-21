@@ -1,0 +1,261 @@
+import frappe
+from frappe.utils import flt
+
+
+def set_sales_invoice_gst(doc, method=None):
+    total_cgst = 0
+    total_sgst = 0
+
+    # Invoice-level GST
+    for tax in doc.taxes:
+        account = str(tax.account_head or "").upper()
+        amount = flt(tax.tax_amount)
+
+        if "CGST" in account:
+            total_cgst += amount
+
+        elif "SGST" in account:
+            total_sgst += amount
+
+    doc.custom_cgst = round(total_cgst, 2)
+    doc.custom_sgst = round(total_sgst, 2)
+    doc.custom_total_gst = round(total_cgst + total_sgst, 2)
+
+
+def set_sales_invoice_item_gst(doc, method=None):
+    for item in doc.items:
+
+        item_cgst = 0
+        item_sgst = 0
+
+        for detail in doc.item_wise_tax_details:
+
+            if detail.item_row != item.name:
+                continue
+
+            tax_row = next(
+                (
+                    tax
+                    for tax in doc.taxes
+                    if tax.name == detail.tax_row
+                ),
+                None
+            )
+
+            if not tax_row:
+                continue
+
+            account = str(tax_row.account_head or "").upper()
+            amount = flt(detail.amount)
+
+            if "CGST" in account:
+                item_cgst += amount
+
+            elif "SGST" in account:
+                item_sgst += amount
+
+        frappe.db.set_value(
+            "Sales Invoice Item",
+            item.name,
+            {
+                "custom_cgst_amount": round(item_cgst, 2),
+                "custom_sgst_amount": round(item_sgst, 2),
+                "custom_total_gst": round(item_cgst + item_sgst, 2),
+            },
+            update_modified=False
+        )
+
+def calculate_advance_balance(doc, method=None):
+    # Enable automatic advance allocation only for consolidated IP invoices.
+    doc.allocate_advances_automatically = 1 if doc.get("custom_ip_bill_summary") else 0
+
+    allocated_advance = sum(
+        flt(row.allocated_amount)
+        for row in (doc.advances or [])
+    )
+
+    insurance_coverage = flt(doc.total_insurance_coverage_amount)
+
+    invoice_total = flt(doc.rounded_total or doc.grand_total)
+
+    raw_payable = max(
+        invoice_total - insurance_coverage,
+        0
+    )
+
+    from decimal import Decimal, ROUND_HALF_UP
+    patient_payable = float(
+        Decimal(str(raw_payable)).quantize(
+            Decimal("1"),
+            rounding=ROUND_HALF_UP
+        )
+    )
+
+    doc.patient_payable_amount = patient_payable
+    doc.custom_advance_amount = allocated_advance
+    doc.custom_balance_amount = max(
+        patient_payable - allocated_advance,
+        0
+    )
+
+def set_inpatient_practitioner(doc, method=None):
+    patient = doc.get("patient")
+    if patient:
+        patient_data = frappe.db.get_value(
+            "Patient", patient, ["custom_age", "sex"], as_dict=True
+        )
+        if patient_data:
+            if patient_data.custom_age and not doc.get("custom_patient_age"):
+                doc.custom_patient_age = patient_data.custom_age
+            if patient_data.sex and not doc.get("custom_patient_sex"):
+                doc.custom_patient_sex = patient_data.sex
+
+    appointment_name = None
+    for item in doc.get("items") or []:
+        if item.get("reference_dt") == "Patient Appointment" and item.get("reference_dn"):
+            appointment_name = item.reference_dn
+            break
+
+    if appointment_name:
+        appointment_data = frappe.db.get_value(
+            "Patient Appointment",
+            appointment_name,
+            ["practitioner", "practitioner_name", "patient_age", "patient_sex"],
+            as_dict=True,
+        )
+        if appointment_data:
+            if appointment_data.practitioner:
+                doc.ref_practitioner = appointment_data.practitioner
+            if appointment_data.practitioner_name:
+                doc.custom_doctor_name_ = appointment_data.practitioner_name
+            if appointment_data.patient_age:
+                doc.custom_patient_age = appointment_data.patient_age
+            if appointment_data.patient_sex:
+                doc.custom_patient_sex = appointment_data.patient_sex
+
+    inpatient_name = doc.get("custom_inpatient_record")
+    if inpatient_name:
+        practitioner = frappe.db.get_value(
+            "Inpatient Record", inpatient_name, "primary_practitioner"
+        )
+        if practitioner:
+            doc.ref_practitioner = practitioner
+            doc.custom_doctor_name_ = frappe.db.get_value(
+                "Healthcare Practitioner", practitioner, "practitioner_name"
+            )
+
+
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def sales_invoice_item_query(
+    doctype, txt, searchfield, start, page_len, filters, as_dict=False
+):
+    """Keep batch-tracked items in the Sales Invoice dropdown only when
+    at least one batch has positive available stock in the selected warehouse.
+    """
+
+    from frappe.utils import cint, nowdate, nowtime
+    from erpnext.controllers.queries import item_query as standard_item_query
+    from erpnext.stock.doctype.serial_and_batch_bundle.serial_and_batch_bundle import (
+        get_auto_batch_nos,
+    )
+
+    filters = (
+        frappe.parse_json(filters)
+        if isinstance(filters, str)
+        else (filters or {})
+    )
+    filters = dict(filters)
+
+    warehouse = filters.pop("warehouse", None)
+    company = filters.pop("company", None)
+    posting_date = filters.pop("posting_date", None)
+    posting_time = filters.pop("posting_time", None)
+
+    requested_start = cint(start)
+    requested_page_len = max(cint(page_len), 1)
+    candidate_limit = max(requested_page_len * 3, 50)
+
+    candidate_start = 0
+    eligible_count = 0
+    results = []
+
+    while len(results) < requested_page_len:
+        candidates = standard_item_query(
+            doctype,
+            txt,
+            searchfield,
+            candidate_start,
+            candidate_limit,
+            dict(filters),
+            as_dict=as_dict,
+        )
+
+        if not candidates:
+            break
+
+        candidate_start += len(candidates)
+
+        item_codes = [
+            row.get("name") if isinstance(row, dict) else row[0]
+            for row in candidates
+        ]
+
+        batch_items = set(
+            frappe.get_all(
+                "Item",
+                filters={
+                    "name": ["in", item_codes],
+                    "has_batch_no": 1,
+                },
+                pluck="name",
+            )
+        )
+
+        for row in candidates:
+            item_code = row.get("name") if isinstance(row, dict) else row[0]
+
+            if item_code in batch_items:
+                # Without a warehouse, availability cannot be verified.
+                if not warehouse:
+                    continue
+
+                available_batches = get_auto_batch_nos(
+                    frappe._dict(
+                        item_code=item_code,
+                        warehouse=warehouse,
+                        company=company,
+                        posting_date=posting_date or nowdate(),
+                        posting_time=posting_time or nowtime(),
+                        based_on="Expiry",
+                        for_stock_levels=False,
+                        ignore_reserved_stock=False,
+                        consider_negative_batches=False,
+                        do_not_check_future_batches=False,
+                        against_sales_order=None,
+                        batch_no=None,
+                        ignore_voucher_nos=[],
+                        qty=0,
+                        is_pick_list=False,
+                    )
+                )
+
+                if not available_batches:
+                    continue
+
+            if eligible_count < requested_start:
+                eligible_count += 1
+                continue
+
+            results.append(row)
+            eligible_count += 1
+
+            if len(results) >= requested_page_len:
+                break
+
+        if len(candidates) < candidate_limit:
+            break
+
+    return results

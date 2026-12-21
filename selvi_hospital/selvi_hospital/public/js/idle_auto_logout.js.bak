@@ -1,0 +1,54 @@
+(function () {
+    const IDLE_LIMIT_MS = 5 * 60 * 1000; // 5 minutes of true inactivity
+    const STORAGE_KEY = "selvi_last_user_activity_ts";
+    let logging_out = false;
+
+    function recordActivity() {
+        if (logging_out) return;
+        try {
+            localStorage.setItem(STORAGE_KEY, String(Date.now()));
+        } catch (e) {}
+    }
+
+    function checkIdle() {
+        if (logging_out) return;
+        if (!window.frappe || !frappe.session || frappe.session.user === "Guest") return;
+
+        let lastTs = 0;
+        try {
+            lastTs = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10);
+        } catch (e) {}
+
+        if (!lastTs) {
+            recordActivity();
+            return;
+        }
+
+        if (Date.now() - lastTs >= IDLE_LIMIT_MS) {
+            logging_out = true;
+            if (frappe.app && typeof frappe.app.logout === "function") {
+                frappe.app.logout();
+            } else {
+                window.location.href = "/?cmd=web_logout";
+            }
+        }
+    }
+
+    // Initialize timestamp on page load
+    recordActivity();
+
+    // Reset timer on real human interaction
+    ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "click"].forEach((evt) => {
+        window.addEventListener(evt, recordActivity, { passive: true });
+    });
+
+    // Sync across multiple open tabs
+    window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY && e.newValue) {
+            logging_out = false;
+        }
+    });
+
+    // Check every 15 seconds
+    setInterval(checkIdle, 15000);
+})();

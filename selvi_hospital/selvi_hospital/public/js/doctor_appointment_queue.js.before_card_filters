@@ -1,0 +1,92 @@
+(function () {
+    const doctype = "Patient Appointment";
+    const prototype = frappe.views?.ListView?.prototype;
+
+    if (!prototype || prototype.__doctorOnlyDashboardPatched) return;
+
+    prototype.__doctorOnlyDashboardPatched = true;
+    const originalSetupView = prototype.setup_view;
+
+    prototype.setup_view = function () {
+        const result = originalSetupView.apply(this, arguments);
+
+        if (this.doctype !== doctype || this.__doctorOnlyDashboardStarted) {
+            return result;
+        }
+
+        this.__doctorOnlyDashboardStarted = true;
+
+        // Administrator must not receive the Doctor dashboard,
+        // even if the account also has the Doctor role.
+        if (
+            frappe.session.user === "Administrator" ||
+            !frappe.user.has_role("Doctor")
+        ) {
+            return result;
+        }
+
+        const listview = this;
+
+        frappe.call({
+            method: "selvi_hospital.events.doctor_appointment_queue.get_logged_in_doctor_practitioner",
+            callback: function (r) {
+                const practitioner = r.message;
+                if (!practitioner) return;
+
+                const $main = $(listview.page.wrapper)
+                    .find(".layout-main-section")
+                    .first();
+
+                if (!$main.length) return;
+
+                if (!$main.find(".doctor-appointment-summary").length) {
+                    $main.prepend(`
+                        <div class="doctor-appointment-summary"
+                             style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+                             gap:15px;margin:15px 0 20px;">
+                            <div style="background:#eaf2ff;border-radius:10px;padding:18px;">
+                                <div style="font-size:13px;color:#475569;">Today's Total</div>
+                                <div class="doctor-summary-total"
+                                     style="font-size:28px;font-weight:700;color:#2563eb;">0</div>
+                            </div>
+                            <div style="background:#fff7df;border-radius:10px;padding:18px;">
+                                <div style="font-size:13px;color:#475569;">Upcoming</div>
+                                <div class="doctor-summary-upcoming"
+                                     style="font-size:28px;font-weight:700;color:#b7791f;">0</div>
+                            </div>
+                            <div style="background:#e8f7ee;border-radius:10px;padding:18px;">
+                                <div style="font-size:13px;color:#475569;">Completed</div>
+                                <div class="doctor-summary-completed"
+                                     style="font-size:28px;font-weight:700;color:#15803d;">0</div>
+                            </div>
+                        </div>
+                    `);
+                }
+
+                // Add only the current Doctor's Practitioner filter.
+                if (!listview.__doctorPractitionerFilterAdded) {
+                    listview.filter_area.add([
+                        [doctype, "practitioner", "=", practitioner]
+                    ]);
+                    listview.__doctorPractitionerFilterAdded = true;
+                    listview.refresh();
+                }
+
+                frappe.call({
+                    method: "selvi_hospital.events.doctor_appointment_queue.get_doctor_appointment_summary",
+                    callback: function (response) {
+                        const data = response.message || {};
+                        const $cards = $(listview.page.wrapper)
+                            .find(".doctor-appointment-summary");
+
+                        $cards.find(".doctor-summary-total").text(data.total ?? 0);
+                        $cards.find(".doctor-summary-upcoming").text(data.upcoming ?? 0);
+                        $cards.find(".doctor-summary-completed").text(data.completed ?? 0);
+                    }
+                });
+            }
+        });
+
+        return result;
+    };
+})();

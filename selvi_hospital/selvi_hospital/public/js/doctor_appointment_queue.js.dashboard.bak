@@ -1,0 +1,62 @@
+(function () {
+    const doctype = "Patient Appointment";
+    const settings = frappe.listview_settings[doctype] || {};
+    const previousOnload = settings.onload;
+
+    settings.onload = function (listview) {
+        if (previousOnload) {
+            previousOnload(listview);
+        }
+
+        if (!frappe.user.has_role("Doctor")) {
+            return;
+        }
+
+        // Sort by appointment date and then appointment time.
+        if (typeof listview.get_args === "function") {
+            const originalGetArgs = listview.get_args.bind(listview);
+
+            listview.get_args = function () {
+                const args = originalGetArgs();
+                args.order_by = "appointment_date asc, appointment_time asc";
+                return args;
+            };
+        } else {
+            listview.sort_by = "appointment_date";
+            listview.sort_order = "asc";
+        }
+
+        frappe.call({
+            method: "selvi_hospital.events.doctor_appointment_queue.get_logged_in_doctor_practitioner",
+            callback: function (r) {
+                const practitioner = r.message;
+
+                if (!practitioner) {
+                    frappe.msgprint(
+                        __("No Healthcare Practitioner is linked to your user account.")
+                    );
+                    return;
+                }
+
+                const filters = [
+                    [doctype, "appointment_date", "=", frappe.datetime.get_today()],
+                    [doctype, "practitioner", "=", practitioner],
+                    [doctype, "custom_encounter_submitted", "=", 0]
+                ];
+
+                listview.filter_area.add(filters);
+                listview.refresh();
+            }
+        });
+
+        // Refresh the queue when this doctor's encounter is submitted.
+        if (!listview.__doctorQueueRefreshBound) {
+            frappe.realtime.on("doctor_appointment_queue_refresh", function () {
+                listview.refresh();
+            });
+            listview.__doctorQueueRefreshBound = true;
+        }
+    };
+
+    frappe.listview_settings[doctype] = settings;
+})();

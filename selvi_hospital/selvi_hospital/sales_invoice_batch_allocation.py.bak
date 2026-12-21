@@ -1,0 +1,355 @@
+import frappe
+from frappe import _
+from frappe.utils import flt
+
+
+def allocate_sales_invoice_batches(doc, method=None):
+    """
+    Allocate batch quantities before saving the Sales Invoice.
+
+    The selected batch is consumed first. Remaining quantity follows
+    ERPNext Stock Settings (FIFO/LIFO/Expiry).
+
+    Bundle creation is deliberately deferred until after the invoice
+    and its child rows have been inserted.
+    """
+
+    if doc.get("is_return") or doc.get("docstatus") == 2:
+        return
+
+    from erpnext.stock.doctype.batch.batch import get_available_batches
+
+    settings = frappe.get_single("Stock Settings")
+    based_on = settings.get("pick_serial_and_batch_based_on") or "FIFO"
+
+    rows_to_process = list(doc.get("items") or [])
+    consumed = {}
+
+    # Keep old bundle references until replacement bundles are created.
+    old_bundles_to_delete = set(
+        doc.flags.get("sales_invoice_old_batch_bundles") or []
+    )
+
+    for row in rows_to_process:
+        if not row.item_code:
+            continue
+
+        item = frappe.get_cached_value(
+            "Item",
+            row.item_code,
+            ["has_batch_no", "has_serial_no"],
+            as_dict=True,
+        )
+
+        if not item or not item.has_batch_no:
+            continue
+
+        if item.has_serial_no:
+            frappe.throw(
+                _("Automatic batch splitting does not alter serial-tracked items: {0}")
+                .format(row.item_code)
+            )
+
+        warehouse = row.warehouse or doc.get("set_warehouse")
+        if not warehouse:
+            frappe.throw(
+                _("Please select a warehouse for item {0}.").format(row.item_code)
+            )
+
+        conversion_factor = flt(row.conversion_factor) or 1
+        required_stock_qty = abs(flt(row.qty) * conversion_factor)
+
+        if not required_stock_qty:
+            continue
+
+        key = (row.item_code, warehouse)
+
+        # Keep ERPNext's original batch availability and ordering logic.
+        available = get_available_batches(
+            frappe._dict({
+                "item_code": row.item_code,
+                "warehouse": warehouse,
+                "qty": 999999999,
+                "based_on": based_on,
+                "posting_date": doc.posting_date,
+                "posting_time": doc.posting_time,
+            })
+        )
+
+        available = {
+            batch_no: max(flt(qty), 0)
+            for batch_no, qty in available.items()
+            if batch_no and flt(qty) > 0
+        }
+
+        already_used = consumed.setdefault(key, {})
+
+        # Preserve the selected batch, including one in an existing bundle.
+        selected_batch = row.get("batch_no")
+        old_bundle = row.get("serial_and_batch_bundle")
+        old_bundle_batches = []
+
+        if old_bundle:
+            old_bundle_batches = frappe.get_all(
+                "Serial and Batch Entry",
+                filters={
+                    "parent": old_bundle,
+                    "batch_no": ["is", "set"],
+                    "is_cancelled": 0,
+                },
+                fields=["batch_no", "qty"],
+                order_by="idx asc",
+            )
+
+            if not selected_batch and old_bundle_batches:
+                selected_batch = old_bundle_batches[0].batch_no
+
+        # Reuse a valid existing single-batch bundle.
+        if (
+            old_bundle
+            and len(old_bundle_batches) == 1
+            and old_bundle_batches[0].batch_no in available
+        ):
+            old_batch = old_bundle_batches[0].batch_no
+            old_qty = abs(flt(old_bundle_batches[0].qty))
+            remaining_in_batch = (
+                available.get(old_batch, 0)
+                - already_used.get(old_batch, 0)
+            )
+
+            if (
+                abs(old_qty - required_stock_qty) < 0.000001
+                and old_qty <= remaining_in_batch
+            ):
+                already_used[old_batch] = (
+                    already_used.get(old_batch, 0) + old_qty
+                )
+                continue
+
+        allocations = []
+        remaining = required_stock_qty
+
+        # First consume the batch explicitly selected on the invoice.
+        if selected_batch and selected_batch in available:
+            selected_available = max(
+                available[selected_batch]
+                - already_used.get(selected_batch, 0),
+                0,
+            )
+
+            selected_qty = min(remaining, selected_available)
+
+            if selected_qty > 0:
+                allocations.append((selected_batch, selected_qty))
+                remaining -= selected_qty
+
+        # Allocate the remainder using ERPNext's configured batch order.
+        for batch_no, batch_available in available.items():
+            if remaining <= 0.000001:
+                break
+
+            if batch_no == selected_batch:
+                continue
+
+            usable_qty = max(
+                batch_available - already_used.get(batch_no, 0),
+                0,
+            )
+
+            if usable_qty <= 0:
+                continue
+
+            allocated_qty = min(remaining, usable_qty)
+
+            allocations.append((batch_no, allocated_qty))
+            remaining -= allocated_qty
+
+        if remaining > 0.000001:
+            allocated_total = required_stock_qty - remaining
+            frappe.throw(
+                _(
+                    "Insufficient batch stock for item {0} in warehouse {1}. "
+                    "Required: {2}; Available: {3}."
+                ).format(
+                    row.item_code,
+                    warehouse,
+                    required_stock_qty,
+                    allocated_total,
+                ),
+                title=_("Insufficient Batch Stock"),
+            )
+
+        if not allocations:
+            frappe.throw(
+                _("No available batch found for item {0}.").format(row.item_code)
+            )
+
+        # Do not delete the old bundle yet. Keep its reference so it can
+        # be deleted only after the replacement bundle is created.
+        if old_bundle and frappe.db.exists("Serial and Batch Bundle", old_bundle):
+            old_docstatus = frappe.db.get_value(
+                "Serial and Batch Bundle", old_bundle, "docstatus"
+            )
+            if old_docstatus == 0:
+                old_bundles_to_delete.add(old_bundle)
+
+        original_data = row.as_dict()
+
+        system_fields = {
+            "name",
+            "parent",
+            "parentfield",
+            "parenttype",
+            "idx",
+            "doctype",
+            "creation",
+            "modified",
+            "modified_by",
+            "owner",
+            "docstatus",
+        }
+
+        row_data = {
+            field: value
+            for field, value in original_data.items()
+            if field not in system_fields
+        }
+
+        for index, (batch_no, allocated_stock_qty) in enumerate(allocations):
+            target_row = (
+                row if index == 0 else doc.append("items", row_data)
+            )
+
+            allocated_qty = allocated_stock_qty / conversion_factor
+
+            target_row.qty = allocated_qty
+            target_row.stock_qty = allocated_stock_qty
+            target_row.batch_no = batch_no
+
+            # The bundle will be created after the invoice rows are inserted.
+            target_row.serial_and_batch_bundle = None
+
+            already_used[batch_no] = (
+                already_used.get(batch_no, 0) + allocated_stock_qty
+            )
+
+    doc.flags.sales_invoice_old_batch_bundles = list(old_bundles_to_delete)
+
+
+def create_sales_invoice_batch_bundles(doc, method=None):
+    """
+    Create and link Serial and Batch Bundles after the Sales Invoice
+    and its item rows have been persisted.
+    """
+
+    if doc.get("is_return") or doc.get("docstatus") != 0:
+        return
+
+    from erpnext.stock.serial_batch_bundle import SerialBatchCreation
+
+    created_bundles = []
+    old_bundles_to_delete = (
+        doc.flags.get("sales_invoice_old_batch_bundles") or []
+    )
+
+    for row in doc.get("items") or []:
+        if not row.item_code or row.get("serial_and_batch_bundle"):
+            continue
+
+        item = frappe.get_cached_value(
+            "Item",
+            row.item_code,
+            ["has_batch_no", "has_serial_no"],
+            as_dict=True,
+        )
+
+        if not item or not item.has_batch_no:
+            continue
+
+        if item.has_serial_no:
+            continue
+
+        batch_no = row.get("batch_no")
+        if not batch_no:
+            frappe.throw(
+                _("Batch number is missing for item {0}.").format(row.item_code)
+            )
+
+        if not row.name or not frappe.db.exists("Sales Invoice Item", row.name):
+            frappe.throw(
+                _("Sales Invoice item row is not yet saved for item {0}.")
+                .format(row.item_code)
+            )
+
+        warehouse = row.warehouse or doc.get("set_warehouse")
+        if not warehouse:
+            frappe.throw(
+                _("Please select a warehouse for item {0}.").format(row.item_code)
+            )
+
+        conversion_factor = flt(row.conversion_factor) or 1
+        allocated_stock_qty = abs(
+            flt(row.stock_qty) or flt(row.qty) * conversion_factor
+        )
+
+        if not allocated_stock_qty:
+            continue
+
+        bundle = SerialBatchCreation({
+            "item_code": row.item_code,
+            "warehouse": warehouse,
+            "company": doc.company,
+            "qty": allocated_stock_qty,
+            "actual_qty": allocated_stock_qty,
+            "batches": frappe._dict({
+                batch_no: allocated_stock_qty,
+            }),
+            "posting_date": doc.posting_date,
+            "posting_time": doc.posting_time,
+            "voucher_type": "Sales Invoice",
+            "voucher_no": doc.name,
+            "voucher_detail_no": row.name,
+            "type_of_transaction": "Outward",
+            "do_not_submit": True,
+        }).make_serial_and_batch_bundle()
+
+        if not bundle or not bundle.name:
+            frappe.throw(
+                _("Could not create batch bundle for {0}.").format(batch_no)
+            )
+
+        created_bundles.append(bundle.name)
+
+        # Update the saved child row directly. Do not call doc.save()
+        # from on_update, which would cause recursive saves.
+        frappe.db.set_value(
+            "Sales Invoice Item",
+            row.name,
+            "serial_and_batch_bundle",
+            bundle.name,
+            update_modified=False,
+        )
+
+        row.serial_and_batch_bundle = bundle.name
+
+    # Delete old draft bundles only after all replacement bundles exist.
+    for old_bundle in old_bundles_to_delete:
+        if old_bundle in created_bundles:
+            continue
+
+        if not frappe.db.exists("Serial and Batch Bundle", old_bundle):
+            continue
+
+        old_docstatus = frappe.db.get_value(
+            "Serial and Batch Bundle", old_bundle, "docstatus"
+        )
+
+        if old_docstatus == 0:
+            frappe.delete_doc(
+                "Serial and Batch Bundle",
+                old_bundle,
+                ignore_permissions=True,
+                force=True,
+            )
+
+    doc.flags.sales_invoice_old_batch_bundles = []
