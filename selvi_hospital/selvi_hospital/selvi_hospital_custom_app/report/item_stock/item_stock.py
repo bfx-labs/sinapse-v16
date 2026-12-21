@@ -149,7 +149,7 @@ def execute(filters=None):
 			d["mrp"] = batch_mrp_map.get(d.get("batch_no"), 0.0)
 
 	update_included_uom_in_report(columns, data, include_uom, conversion_factors)
-	columns = [c for c in columns if c.get('fieldname') in {"date", "item_code", "batch_no", "mrp", "in_qty", "out_qty", "qty_after_transaction", "item_group", "in_out_rate", "stock_value"}]
+	columns = [c for c in columns if c.get('fieldname') in {"date", "item_code", "warehouse", "batch_no", "mrp", "in_qty", "out_qty", "qty_after_transaction", "item_group", "in_out_rate", "stock_value"}]
 	return columns, data
 
 
@@ -299,6 +299,7 @@ def get_columns(filters):
 	return [
 		{"label": _("Date"), "fieldname": "date", "fieldtype": "Datetime", "width": 150},
 		{"label": _("Item"), "fieldname": "item_code", "fieldtype": "Link", "options": "Item", "width": 150},
+                {"label": _("Warehouse"), "fieldname": "warehouse", "fieldtype": "Link", "options": "Warehouse", "width": 150},
 		{"label": _("Batch"), "fieldname": "batch_no", "fieldtype": "Link", "options": "Batch", "width": 120},
 		{"label": _("MRP"), "fieldname": "mrp", "fieldtype": "Currency", "width": 110, "options": "Company:company:default_currency"},
 		{"label": _("In Qty"), "fieldname": "in_qty", "fieldtype": "Float", "width": 100, "convertible": "qty"},
@@ -792,3 +793,33 @@ def get_inv_dimension_wise_value(filters) -> list:
 		inv_dimension_key["project"] = filters.get("project")
 
 	return inv_dimension_key
+
+
+@frappe.whitelist()
+def get_warehouse_stock_summary(warehouse=None):
+	"""Return actual total items, total stock qty, and total stock value from tabBin."""
+	conditions = ["actual_qty > 0"]
+	params = {}
+	if warehouse:
+		conditions.append("warehouse = %(warehouse)s")
+		params["warehouse"] = warehouse
+
+	where_clause = " AND ".join(conditions)
+	res = frappe.db.sql(
+		f"""
+		SELECT
+			COUNT(DISTINCT item_code) AS total_items,
+			COALESCE(SUM(actual_qty), 0) AS total_qty,
+			COALESCE(SUM(stock_value), 0) AS total_value
+		FROM `tabBin`
+		WHERE {where_clause}
+		""",
+		params,
+		as_dict=True,
+	)[0]
+
+	return {
+		"total_items": int(res.total_items or 0),
+		"total_qty": float(res.total_qty or 0),
+		"total_value": float(res.total_value or 0),
+	}

@@ -27,6 +27,7 @@ app_license = "mit"
 # include js, css files in header of desk.html
 # app_include_css = "/assets/selvi_hospital/css/selvi_hospital.css"
 app_include_js = [
+    "/assets/selvi_hospital/js/report_clear_filters.js",
 	"/assets/selvi_hospital/js/hide_timeline.js",
     "/assets/selvi_hospital/js/patient_appointment_list_columns.js",
 	"/assets/selvi_hospital/js/auto_refresh_list.js",

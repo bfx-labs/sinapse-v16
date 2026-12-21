@@ -54,6 +54,19 @@ return data || [];
 },
 },
 {
+fieldname: "warehouse",
+label: __("Warehouse"),
+fieldtype: "Link",
+options: "Warehouse",
+default: "Stores - SH",
+on_change() {
+    const r = frappe.query_report;
+    if (r && r.report_name === "Item Stock" && frappe.query_reports["Item Stock"].render_item_stock_stats) {
+        setTimeout(() => frappe.query_reports["Item Stock"].render_item_stock_stats(r), 100);
+    }
+},
+},
+{
 fieldname: "item_group",
 label: __("Item Group"),
 fieldtype: "Link",
@@ -76,6 +89,7 @@ fieldname: "segregate_serial_batch_bundle",
 label: __("Enable Serial / Batch Bundle"),
 fieldtype: "Check",
 default: 1,
+hidden: 1,
 },
 ],
 
@@ -150,9 +164,9 @@ const html = `
 <div class="selvi-item-stock-stats-wrap" data-selvi-report="Item Stock" style="margin: 12px 15px 10px; font-variant-numeric: tabular-nums;">
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;">
 <div style="background:#fff;border:1px solid #e5e7eb;border-left:3px solid #2563eb;border-radius:8px;padding:12px 14px;">
-<div style="font-size:11.5px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;">Total Number of Items</div>
-<div style="font-size:20px;font-weight:700;color:#111827;margin:4px 0 4px;">${uniqueItems.size.toLocaleString("en-IN")}</div>
-<div style="font-size:11.5px;color:#6b7280;">Across ${ledgerEntries.toLocaleString("en-IN")} stock entries</div>
+<div style="font-size:11.5px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;">Total Items (Actual Stock)</div>
+<div style="font-size:20px;font-weight:700;color:#111827;margin:4px 0 4px;" class="selvi-bin-total-items">${uniqueItems.size.toLocaleString("en-IN")}</div>
+<div style="font-size:11.5px;color:#6b7280;" class="selvi-bin-total-qty">Loading total stock qty...</div>
 </div>
 
 <div style="background:#fff;border:1px solid #e5e7eb;border-left:3px solid #0d9488;border-radius:8px;padding:12px 14px;">
@@ -176,6 +190,23 @@ $filterSection.after(html);
 } else {
 $main.prepend(html);
 }
+
+const selectedWh = (report && report.get_filter_value ? report.get_filter_value("warehouse") : frappe.query_report.get_filter_value("warehouse")) || "";
+frappe.call({
+    method: "selvi_hospital.selvi_hospital_custom_app.report.item_stock.item_stock.get_warehouse_stock_summary",
+    args: { warehouse: selectedWh },
+    callback: function (r) {
+        if (!r || !r.message) return;
+        const m = r.message;
+        const labelWh = selectedWh || "All Warehouses";
+        $main.find(".selvi-bin-total-items").text(
+            Number(m.total_items || 0).toLocaleString("en-IN")
+        );
+        $main.find(".selvi-bin-total-qty").text(
+            `Total Stock Qty: ${Number(m.total_qty || 0).toLocaleString("en-IN")} (${labelWh})`
+        );
+    },
+});
 },
 
 formatter: function (value, row, column, data, default_formatter) {
