@@ -1045,3 +1045,12 @@ fixtures.extend([
     {"dt": "Custom Field"},
     {"dt": "Property Setter"},
 ])
+
+# Ensure Emergency Drug warehouse exists on every environment after migrate
+if "after_migrate" in globals():
+    if isinstance(after_migrate, list):
+        after_migrate.append("selvi_hospital.setup.warehouses.ensure_emergency_drug_warehouse")
+    else:
+        after_migrate = [after_migrate, "selvi_hospital.setup.warehouses.ensure_emergency_drug_warehouse"]
+else:
+    after_migrate = ["selvi_hospital.setup.warehouses.ensure_emergency_drug_warehouse"]
