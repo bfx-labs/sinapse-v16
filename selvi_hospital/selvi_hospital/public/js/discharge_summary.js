@@ -41,15 +41,107 @@ frappe.ui.form.on("Discharge Summary", {
                     d.diagnosis.forEach(row => frm.add_child("diagnosis", row));
                     frm.refresh_field("diagnosis");
                 }
-                if ((d.drug_prescription || []).length && !(frm.doc.drug_prescription || []).length) {
-                    frm.clear_table("drug_prescription");
-                    d.drug_prescription.forEach(row => frm.add_child("drug_prescription", row));
-                    frm.refresh_field("drug_prescription");
-                }
+                // Medications are not auto-copied; add manually if required
                 if ((d.custom_follow_up_schedule || []).length && !(frm.doc.custom_follow_up_schedule || []).length) {
                     frm.clear_table("custom_follow_up_schedule");
                     d.custom_follow_up_schedule.forEach(row => frm.add_child("custom_follow_up_schedule", row));
                     frm.refresh_field("custom_follow_up_schedule");
+                }
+            },
+        });
+    },
+});
+
+// Auto-select Dosage Form in Drug Prescription across Inpatient Record, Patient Encounter, and Discharge Summary
+frappe.ui.form.on("Drug Prescription", {
+    drug_code(frm, cdt, cdn) {
+        selvi_auto_set_dosage_form(cdt, cdn);
+    },
+    medication(frm, cdt, cdn) {
+        selvi_auto_set_dosage_form(cdt, cdn);
+    },
+});
+
+async function selvi_auto_set_dosage_form(cdt, cdn) {
+    const row = locals[cdt] && locals[cdt][cdn];
+    if (!row) return;
+
+    if (!row.drug_code && !row.medication) {
+        frappe.model.set_value(cdt, cdn, "dosage_form", "");
+        return;
+    }
+
+    let dosage_form = "";
+
+    // 1. Check Medication master first if selected
+    if (row.medication) {
+        const med = await frappe.db.get_value("Medication", row.medication, "dosage_form");
+        dosage_form = (med && med.message && med.message.dosage_form) || "";
+    }
+
+    // 2. Fallback to Item.custom_dosage_form
+    if (!dosage_form && row.drug_code) {
+        const item = await frappe.db.get_value("Item", row.drug_code, ["custom_dosage_form", "item_name"]);
+        dosage_form = (item && item.message && item.message.custom_dosage_form) || "";
+
+        // 3. Fallback: infer from item name keywords
+        if (!dosage_form && item && item.message && item.message.item_name) {
+            const nm = item.message.item_name.toLowerCase();
+            const map = [
+                ["tab", "Tablet"],
+                ["cap", "Capsule"],
+                ["syr", "Syrups"],
+                ["syringe", "Syringe"],
+                ["inj", "Injection"],
+                ["drop", "Drops"],
+                ["oint", "Oinment"],
+                ["cream", "Cream"],
+                ["bandage", "Bandage"],
+                ["plaster", "Plaster"],
+                ["ethilon", "Consumable"],
+                ["vicryl", "Consumable"],
+                ["suture", "Consumable"],
+            ];
+            for (const [key, val] of map) {
+                if (nm.includes(key)) {
+                    const exists = await frappe.db.exists("Dosage Form", val);
+                    if (exists) {
+                        dosage_form = val;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if (dosage_form) {
+        frappe.model.set_value(cdt, cdn, "dosage_form", dosage_form);
+    }
+}
+
+// Auto-populate Drug Code from Medication in Discharge Summary Medications table
+frappe.ui.form.on("Drug Prescription", {
+    medication(frm, cdt, cdn) {
+        const row = locals[cdt][cdn];
+        if (!row.medication) {
+            frappe.model.set_value(cdt, cdn, "drug_code", "");
+            return;
+        }
+        frappe.call({
+            method: "frappe.client.get",
+            args: { doctype: "Medication", name: row.medication },
+            callback(r) {
+                const med = r.message || {};
+                let item_code = "";
+
+                if (Array.isArray(med.linked_items) && med.linked_items.length && med.linked_items[0].item) {
+                    item_code = med.linked_items[0].item;
+                } else if (med.item) {
+                    item_code = med.item;
+                }
+
+                if (item_code) {
+                    frappe.model.set_value(cdt, cdn, "drug_code", item_code);
                 }
             },
         });

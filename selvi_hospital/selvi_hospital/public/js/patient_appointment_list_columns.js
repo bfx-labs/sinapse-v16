@@ -27,7 +27,17 @@
         if (typeof origSetupColumns === "function") {
             proto.setup_columns = function () {
                 if (this.doctype === DT) {
-                    enforceVisitEntryColumns();
+                
+        const origToggleResultArea = proto.toggle_result_area;
+        if (typeof origToggleResultArea === "function" && !proto.__toggleResultAreaGuarded) {
+            proto.__toggleResultAreaGuarded = true;
+            proto.toggle_result_area = function () {
+                if (!this.$result || !this.$paging_area || !this.$no_result) return;
+                return origToggleResultArea.apply(this, arguments);
+            };
+        }
+
+    enforceVisitEntryColumns();
                     if (this.list_view_settings) {
                         this.list_view_settings.fields = FIXED_FIELDS_STR;
                     }

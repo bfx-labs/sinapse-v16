@@ -350,6 +350,21 @@ async function load_previous_encounters(frm) {
     }
 }
 
+
+// Create OP Follow-up directly from Patient Encounter
+frappe.ui.form.on("Patient Encounter", {
+    refresh(frm) {
+        if (!frm.is_new() && frm.doc.patient) {
+            frm.add_custom_button(__("Create OP Follow-up"), function () {
+                frappe.new_doc("OP Follow-up", {
+                    patient: frm.doc.patient,
+                    patient_encounter: frm.doc.name
+                });
+            }, __("Create"));
+        }
+    }
+});
+
 // Keep Doses / Day = 0 on visit-only follow-up rows (when no Item is selected)
 frappe.ui.form.on("Review", {
     custom_follow_up_schedule_add(frm, cdt, cdn) {
@@ -410,3 +425,108 @@ frappe.ui.form.on("Drug Prescription", {
         }, 300);
     }
 });
+
+// Auto-navigate to Inpatient Record immediately after Schedule Admission
+frappe.ui.form.on("Patient Encounter", {
+    refresh(frm) {
+        if (!frm.doc.name || frm.is_new()) return;
+
+        if (
+            frm.doc.inpatient_record &&
+            sessionStorage.getItem("selvi_wait_ip_redirect") === frm.doc.name
+        ) {
+            sessionStorage.removeItem("selvi_wait_ip_redirect");
+            frappe.set_route("Form", "Inpatient Record", frm.doc.inpatient_record);
+            return;
+        }
+
+        setTimeout(() => {
+            const $btn = frm.page.wrapper
+                .find("button, a")
+                .filter(function () {
+                    return $(this).text().trim() === __("Schedule Admission");
+                });
+
+            $btn.off("click.selvi_ip_redirect").on("click.selvi_ip_redirect", () => {
+                sessionStorage.setItem("selvi_wait_ip_redirect", frm.doc.name);
+            });
+        }, 400);
+    },
+
+    inpatient_record(frm) {
+        if (
+            frm.doc.inpatient_record &&
+            sessionStorage.getItem("selvi_wait_ip_redirect") === frm.doc.name
+        ) {
+            sessionStorage.removeItem("selvi_wait_ip_redirect");
+            frappe.set_route("Form", "Inpatient Record", frm.doc.inpatient_record);
+        }
+    },
+});
+
+// Auto-select Dosage Form in Drug Prescription across Inpatient Record, Patient Encounter, and Discharge Summary
+frappe.ui.form.on("Drug Prescription", {
+    drug_code(frm, cdt, cdn) {
+        selvi_auto_set_dosage_form(cdt, cdn);
+    },
+    medication(frm, cdt, cdn) {
+        selvi_auto_set_dosage_form(cdt, cdn);
+    },
+});
+
+async function selvi_auto_set_dosage_form(cdt, cdn) {
+    const row = locals[cdt] && locals[cdt][cdn];
+    if (!row) return;
+
+    if (!row.drug_code && !row.medication) {
+        frappe.model.set_value(cdt, cdn, "dosage_form", "");
+        return;
+    }
+
+    let dosage_form = "";
+
+    // 1. Check Medication master first if selected
+    if (row.medication) {
+        const med = await frappe.db.get_value("Medication", row.medication, "dosage_form");
+        dosage_form = (med && med.message && med.message.dosage_form) || "";
+    }
+
+    // 2. Fallback to Item.custom_dosage_form
+    if (!dosage_form && row.drug_code) {
+        const item = await frappe.db.get_value("Item", row.drug_code, ["custom_dosage_form", "item_name"]);
+        dosage_form = (item && item.message && item.message.custom_dosage_form) || "";
+
+        // 3. Fallback: infer from item name keywords
+        if (!dosage_form && item && item.message && item.message.item_name) {
+            const nm = item.message.item_name.toLowerCase();
+            const map = [
+                ["tab", "Tablet"],
+                ["cap", "Capsule"],
+                ["syr", "Syrups"],
+                ["syringe", "Syringe"],
+                ["inj", "Injection"],
+                ["drop", "Drops"],
+                ["oint", "Oinment"],
+                ["cream", "Cream"],
+                ["bandage", "Bandage"],
+                ["plaster", "Plaster"],
+                ["ethilon", "Consumable"],
+                ["vicryl", "Consumable"],
+                ["suture", "Consumable"],
+            ];
+            for (const [key, val] of map) {
+                if (nm.includes(key)) {
+                    const exists = await frappe.db.exists("Dosage Form", val);
+                    if (exists) {
+                        dosage_form = val;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if (dosage_form) {
+        frappe.model.set_value(cdt, cdn, "dosage_form", dosage_form);
+    }
+}

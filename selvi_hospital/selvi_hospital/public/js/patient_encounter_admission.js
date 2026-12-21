@@ -1,66 +1,52 @@
 (() => {
-    let watching = false;
+    const TARGET_METHOD =
+        "healthcare.healthcare.doctype.inpatient_record.inpatient_record.schedule_inpatient";
 
-    function get_latest_ip_for_encounter(encounter_name) {
-        return new Promise((resolve) => {
-            frappe.call({
-                method: "frappe.client.get_list",
-                args: {
-                    doctype: "Inpatient Record",
-                    filters: [["admission_encounter", "=", encounter_name]],
-                    fields: ["name"],
-                    order_by: "creation desc",
-                    limit_page_length: 1
-                },
-                callback: (r) => resolve(r?.message?.[0]?.name || null),
-                error: () => resolve(null)
+    if (window._selvi_schedule_inpatient_hooked) return;
+    window._selvi_schedule_inpatient_hooked = true;
+
+    const original_frappe_call = frappe.call.bind(frappe);
+
+    function redirect_to_ip_record(encounter_name) {
+        if (!encounter_name) return;
+        frappe.db
+            .get_value(
+                "Inpatient Record",
+                { admission_encounter: encounter_name },
+                "name"
+            )
+            .then((r) => {
+                const ip_name = r?.message?.name;
+                if (ip_name) {
+                    frappe.set_route("Form", "Inpatient Record", ip_name);
+                }
             });
-        });
     }
 
-    async function wait_and_redirect(frm) {
-        if (!frm || !frm.doc || !frm.doc.name || watching) return;
-        watching = true;
+    frappe.call = function (opts) {
+        if (opts && opts.method === TARGET_METHOD) {
+            const encounter_name =
+                opts.args?.admission_order?.admission_encounter ||
+                (cur_frm?.doc?.doctype === "Patient Encounter" ? cur_frm.doc.name : null);
 
-        const encounter_name = frm.doc.name;
-        const before_name = await get_latest_ip_for_encounter(encounter_name);
-
-        let attempts = 0;
-        const max_attempts = 40; // ~20 seconds to cover filling the dialog
-
-        const poll = async () => {
-            attempts += 1;
-            const latest_name = await get_latest_ip_for_encounter(encounter_name);
-            if (latest_name && latest_name !== before_name) {
-                watching = false;
-                frappe.set_route("Form", "Inpatient Record", latest_name);
-                return;
-            }
-            if (attempts < max_attempts) {
-                setTimeout(poll, 500);
-            } else {
-                watching = false;
-            }
-        };
-
-        setTimeout(poll, 500);
-    }
-
-    function bind_admission_redirect() {
-        if (window._selvi_admission_redirect_bound) return;
-        window._selvi_admission_redirect_bound = true;
-
-        $(document).on("click.selviAdmissionNav", "button, .btn", function () {
-            if (!cur_frm || cur_frm.doc.doctype !== "Patient Encounter") return;
-            const label = ($(this).text() || "").trim();
-            if (/schedule\s*admission|order\s*admission/i.test(label)) {
-                wait_and_redirect(cur_frm);
-            }
-        });
-    }
-
-    frappe.ui.form.on("Patient Encounter", {
-        onload() { bind_admission_redirect(); },
-        refresh() { bind_admission_redirect(); }
-    });
+            const original_callback = opts.callback;
+            opts.callback = function (data) {
+                if (typeof original_callback === "function") {
+                    original_callback.apply(this, arguments);
+                }
+                if (data && !data.exc) {
+                    const returned_ip =
+                        typeof data.message === "string"
+                            ? data.message
+                            : data.message?.name;
+                    if (returned_ip) {
+                        frappe.set_route("Form", "Inpatient Record", returned_ip);
+                    } else {
+                        redirect_to_ip_record(encounter_name);
+                    }
+                }
+            };
+        }
+        return original_frappe_call.apply(this, arguments);
+    };
 })();

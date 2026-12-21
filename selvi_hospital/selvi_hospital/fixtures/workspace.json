@@ -357,7 +357,7 @@
  {
   "app": "healthcare",
   "charts": [],
-  "content": "[{\"id\":\"-hrs-GmcyV\",\"type\":\"header\",\"data\":{\"text\":\"<span style=\\\"font-size: 18px; letter-spacing: 0.18px;\\\"><b>IP Module</b></span>\",\"col\":12}},{\"id\":\"fKaNGh_f3X\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"VWhSb3e7lT\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"IP Admission\",\"col\":4}},{\"id\":\"Xurm-8PsHr\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"IP EMR\",\"col\":4}},{\"id\":\"m3LnkhXclI\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Investigations\",\"col\":4}},{\"id\":\"QXQ7CXJRYR\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"OT Booking\",\"col\":4}},{\"id\":\"1jPgViALxU\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Vital Signs\",\"col\":4}},{\"id\":\"_sJT44SAd0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sample Collection\",\"col\":4}},{\"id\":\"ZE9xjn3x6i\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Ip Bill Summary\",\"col\":4}},{\"id\":\"0pMZgN0aAz\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Advance\",\"col\":4}},{\"id\":\"GBOWqV01aU\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\" Sales Invoice\",\"col\":4}},{\"id\":\"e0N0LJRtpj\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Discharge Summary\",\"col\":4}},{\"id\":\"QAyRuJGfxG\",\"type\":\"spacer\",\"data\":{\"col\":12}}]",
+  "content": "[{\"id\":\"-hrs-GmcyV\",\"type\":\"header\",\"data\":{\"text\":\"<span style=\\\"font-size: 18px; letter-spacing: 0.18px;\\\"><b>IP Module</b></span>\",\"col\":12}},{\"id\":\"fKaNGh_f3X\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"VWhSb3e7lT\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"IP Admission\",\"col\":4}},{\"id\":\"ZE9xjn3x6i\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Ip Bill Summary\",\"col\":4}},{\"id\":\"e0N0LJRtpj\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Discharge Summary\",\"col\":4}},{\"id\":\"0pMZgN0aAz\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Advance\",\"col\":4}},{\"id\":\"GBOWqV01aU\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\" Sales Invoice\",\"col\":4}},{\"id\":\"Xurm-8PsHr\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"IP EMR\",\"col\":4}},{\"id\":\"m3LnkhXclI\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Investigations\",\"col\":4}},{\"id\":\"QXQ7CXJRYR\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"OT Booking\",\"col\":4}},{\"id\":\"1jPgViALxU\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Vital Signs\",\"col\":4}},{\"id\":\"_sJT44SAd0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sample Collection\",\"col\":4}},{\"id\":\"QAyRuJGfxG\",\"type\":\"spacer\",\"data\":{\"col\":12}}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
@@ -867,7 +867,7 @@
     "type": "Link"
    }
   ],
-  "modified": "2026-12-17 12:08:13.102884",
+  "modified": "2026-12-21 08:34:29.008045",
   "module": "Healthcare",
   "name": "Inpatient",
   "number_cards": [],
@@ -911,8 +911,8 @@
     "format": null,
     "icon": null,
     "kanban_board": null,
-    "label": "Ip Bill Summary",
-    "link_to": "IP Bill Summary",
+    "label": "Discharge Summary",
+    "link_to": "Discharge Summary",
     "report_ref_doctype": null,
     "restrict_to_domain": null,
     "stats_filter": "[]",
@@ -925,12 +925,12 @@
     "format": null,
     "icon": null,
     "kanban_board": null,
-    "label": "Discharge Summary",
-    "link_to": "Discharge Report",
-    "report_ref_doctype": "Inpatient Record",
+    "label": "Ip Bill Summary",
+    "link_to": "IP Bill Summary",
+    "report_ref_doctype": null,
     "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "Report",
+    "stats_filter": "[]",
+    "type": "DocType",
     "url": null
    },
    {

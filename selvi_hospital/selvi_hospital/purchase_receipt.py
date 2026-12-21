@@ -691,7 +691,7 @@ def check_mrp_spike_on_purchase_save(doc, method=None):
                 event="msgprint",
                 message={
                     "message": email_content,
-                    "title": " Admin Alert: Drastic MRP Increase (>20%)",
+                    "title": "⚠️ Admin Alert: Drastic MRP Increase (>20%)",
                     "indicator": "red",
                 },
                 user=user,
@@ -700,7 +700,7 @@ def check_mrp_spike_on_purchase_save(doc, method=None):
     if alert_lines:
         frappe.msgprint(
             msg="<br>".join(alert_lines) + "<br><br><i>Super Admin & Administrator have been alerted.</i>",
-            title=" MRP Increased More Than 20%",
+            title="⚠️ MRP Increased More Than 20%",
             indicator="red",
         )
 

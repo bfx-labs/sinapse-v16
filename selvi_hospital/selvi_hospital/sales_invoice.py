@@ -193,13 +193,40 @@ def get_ip_bill_summary_data(inpatient_record, source_invoice=None, consolidated
 
     admission = frappe.get_doc("Inpatient Record", inpatient_record)
     room_no = ""
-    for occ in reversed(admission.get("inpatient_occupancies") or []):
+    occupancies = list(reversed(admission.get("inpatient_occupancies") or []))
+    for occ in occupancies:
         if not occ.left and occ.service_unit:
             room_no = frappe.db.get_value(
                 "Healthcare Service Unit", occ.service_unit, "healthcare_service_unit_name"
             ) or occ.service_unit
             break
+    if not room_no:
+        for occ in occupancies:
+            if occ.service_unit:
+                room_no = frappe.db.get_value(
+                    "Healthcare Service Unit", occ.service_unit, "healthcare_service_unit_name"
+                ) or occ.service_unit
+                break
 
+    patient_age = admission.get("patient_age") or ""
+    if not patient_age and admission.get("admission_encounter"):
+        patient_age = frappe.db.get_value("Patient Encounter", admission.admission_encounter, "patient_age") or ""
+    dob = None if patient_age else frappe.db.get_value("Patient", admission.patient, "dob")
+    if dob:
+        from frappe.utils import getdate, today
+        d_dob, d_today = getdate(dob), getdate(today())
+        years = d_today.year - d_dob.year - ((d_today.month, d_today.day) < (d_dob.month, d_dob.day))
+        patient_age = f"{years} Year(s)" if years >= 0 else "" 
+
+    patient_meta = frappe.db.get_value("Patient", admission.patient, ["sex"], as_dict=True) or {}
+    gender = patient_meta.get("sex") or admission.get("gender") or ""
+    practitioner_name = admission.get("practitioner_name") or ""
+    if not practitioner_name and admission.get("primary_practitioner"):
+        practitioner_name = frappe.db.get_value(
+            "Healthcare Practitioner", admission.primary_practitioner, "practitioner_name"
+        ) or admission.primary_practitioner
+
+    patient_gender = frappe.db.get_value("Patient", admission.patient, "sex") or admission.get("gender") or ""
     advance_paid = get_ip_advance_amount(admission.name, admission.patient)
     invoices = frappe.get_all(
         "Sales Invoice",
@@ -215,6 +242,9 @@ def get_ip_bill_summary_data(inpatient_record, source_invoice=None, consolidated
         "patient_name": admission.patient_name,
         "inpatient_record": admission.name,
         "room_no": room_no,
+        "patient_age": patient_age,
+        "gender": gender,
+        "custom_practitioner_name": practitioner_name,
         "room_charges": room_amt,
         "medicines_consumables": med_amt,
         "custom_advance_paid": advance_paid,

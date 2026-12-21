@@ -107,8 +107,7 @@ def populate_discharge_summary(doc, method=None):
             doc.set("diagnosis", [
                 {"diagnosis": r.diagnosis} for r in ip.diagnosis
             ])
-        if not doc.get("drug_prescription") and ip.get("drug_prescription"):
-            doc.set("drug_prescription", _valid_drug_rows(ip.drug_prescription))
+        # Medications are not auto-copied; add manually on Discharge Summary if required
         if not doc.get("custom_procedure_done"):
             proc_note = ip.get("custom_procedure_note")
             if proc_note:
@@ -165,17 +164,7 @@ def get_ip_discharge_data(inpatient_record=None, patient=None):
         data["gender"] = ip.get("gender")
         data["chief_complaint"] = [{"complaint": r.complaint} for r in (ip.get("chief_complaint") or [])]
         data["diagnosis"] = [{"diagnosis": r.diagnosis} for r in (ip.get("diagnosis") or [])]
-        data["drug_prescription"] = [
-            {
-                "drug_code": r.drug_code,
-                "drug_name": r.drug_name,
-                "dosage": r.dosage,
-                "period": r.period,
-                "dosage_form": r.dosage_form,
-                "comment": r.comment,
-            }
-            for r in (ip.get("drug_prescription") or [])
-        ]
+        # Medications are not auto-copied; add manually on Discharge Summary if required
         if ip.get("custom_procedure_note"):
             data["custom_procedure_done"] = ip.custom_procedure_note
         elif ip.get("procedure_prescription"):
