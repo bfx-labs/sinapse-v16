@@ -1041,7 +1041,7 @@ fixtures.append({
 # Replace narrow per-field fixture filters so all DB customizations export cleanly
 fixtures = [
     f for f in fixtures
-    if f.get("dt") not in ("Report", "Custom Field", "Property Setter", "DocType")
+    if f.get("dt") not in ("Report", "Custom Field", "Property Setter", "DocType", "Role Profile")
 ]
 fixtures.extend([
     {"dt": "Report", "filters": [["is_standard", "=", "No"]]},
