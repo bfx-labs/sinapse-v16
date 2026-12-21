@@ -9,4 +9,5 @@ USER frappe
 WORKDIR /home/frappe/frappe-bench
 
 RUN ./env/bin/pip install --no-cache-dir -e apps/selvi_hospital \
+    && mkdir -p /home/frappe/frappe-bench/sites/assets \
     && ln -sfn /home/frappe/frappe-bench/apps/selvi_hospital/selvi_hospital/public /home/frappe/frappe-bench/sites/assets/selvi_hospital
