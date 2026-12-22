@@ -1548,7 +1548,7 @@
     "type": "Link"
    }
   ],
-  "modified": "2026-12-17 22:26:14.335917",
+  "modified": "2026-12-22 15:44:39.843101",
   "module": "Healthcare",
   "name": "Outpatient",
   "number_cards": [],
@@ -1725,6 +1725,20 @@
     "stats_filter": "[]",
     "type": "DocType",
     "url": null
+   },
+   {
+    "color": "Green",
+    "doc_view": "",
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "Emergency Drug Register",
+    "link_to": "emergency-drug-regis-1",
+    "report_ref_doctype": null,
+    "restrict_to_domain": null,
+    "stats_filter": null,
+    "type": "Page",
+    "url": ""
    }
   ],
   "title": "Outpatient",
