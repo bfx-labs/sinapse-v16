@@ -72,7 +72,7 @@ def _is_admin_or_super(user):
 def get_today_cash_float(posting_date=None):
     target_date = posting_date or frappe.utils.nowdate()
     existing = frappe.get_all(
-        "Pharmacy Opening Change",
+        "Opening Balance",
         filters={"posting_date": target_date},
         fields=["name", "posting_date", "opening_change"],
         order_by="modified desc",
@@ -106,7 +106,7 @@ def set_today_cash_float(amount, posting_date=None):
         frappe.throw("Opening change amount cannot be negative.")
 
     existing = frappe.get_all(
-        "Pharmacy Opening Change",
+        "Opening Balance",
         filters={"posting_date": target_date},
         fields=["name"],
         limit=1,
@@ -114,11 +114,11 @@ def set_today_cash_float(amount, posting_date=None):
     if existing:
         if not _is_admin_or_super(frappe.session.user):
             frappe.throw("Today's Opening Balance is already set. Only Administrator or Super Admin can edit it.", frappe.PermissionError)
-        doc = frappe.get_doc("Pharmacy Opening Change", existing[0]["name"])
+        doc = frappe.get_doc("Opening Balance", existing[0]["name"])
         doc.opening_change = amt
         doc.save(ignore_permissions=True)
     else:
-        doc = frappe.new_doc("Pharmacy Opening Change")
+        doc = frappe.new_doc("Opening Balance")
         doc.posting_date = target_date
         doc.opening_change = amt
         doc.insert(ignore_permissions=True)

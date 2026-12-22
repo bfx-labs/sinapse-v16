@@ -1076,3 +1076,18 @@ else:
             "validate": "selvi_hospital.setup.item_rules.enforce_hospital_item_defaults"
         }
     }
+
+# Always open Item Group in List view instead of Tree view
+if "doctype_tree_js" in globals() and isinstance(doctype_tree_js, dict):
+    doctype_tree_js["Item Group"] = "public/js/item_group_tree.js"
+else:
+    doctype_tree_js = {"Item Group": "public/js/item_group_tree.js"}
+
+# Force Item Group to always open in List view across Desk
+if "app_include_js" in globals():
+    if isinstance(app_include_js, list):
+        app_include_js.append("/assets/selvi_hospital/js/item_group_list_redirect.js")
+    elif isinstance(app_include_js, str):
+        app_include_js = [app_include_js, "/assets/selvi_hospital/js/item_group_list_redirect.js"]
+else:
+    app_include_js = ["/assets/selvi_hospital/js/item_group_list_redirect.js"]

@@ -438,9 +438,9 @@ function lock_saved_drug_chart_rows(frm) {
         const grid = frm.fields_dict?.custom_ip_drug_chart?.grid;
         if (!grid) return;
 
-        grid.cannot_add_rows = true;
+        grid.cannot_add_rows = false;
         if (grid.wrapper) {
-            grid.wrapper.find(".grid-add-row").hide();
+            grid.wrapper.find(".grid-add-row").show();
         }
 
         (grid.grid_rows || []).forEach((row) => {

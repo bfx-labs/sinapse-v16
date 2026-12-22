@@ -237,13 +237,13 @@
   "doctype_event": "Before Validate",
   "enable_rate_limit": 0,
   "event_frequency": "All",
-  "modified": "2026-12-14 09:09:19.013916",
+  "modified": "2026-12-22 11:51:02.400893",
   "module": null,
   "name": "Item Auto Stock and Batch Server",
   "rate_limit_count": 5,
   "rate_limit_seconds": 86400,
   "reference_doctype": "Item",
-  "script": "non_stock = [\n    'Services', 'Laboratory', 'Radiology', 'Procedure Charges',\n    'Consultation Charge', 'Consultant Charge', 'Charges', 'FEES'\n]\nbatch_stock = [\n    'Orthosis', 'Consumable', 'Tablets', 'Syrups', 'Syringe', 'Ointment',\n    'CAPSULES', 'Drops', 'Injections', 'IV Fluid', 'IV Set', 'Needles',\n    'Dressing', 'Plaster', 'Bandage', 'POWDER', 'INFUTION', 'Drug', 'Medicine', 'Disposable'\n]\n\nif doc.item_group in non_stock:\n    doc.custom_is_drug = 0\n    doc.is_stock_item = 0\n    doc.has_batch_no = 0\n    doc.has_expiry_date = 0\nelif doc.item_group in batch_stock:\n    doc.is_stock_item = 1\n    doc.has_batch_no = 1\n    doc.has_expiry_date = 1",
+  "script": "if doc.is_new():\n    non_stock = [\n        'Services', 'Laboratory', 'Radiology', 'Procedure Charges',\n        'Consultation Charge', 'Consultant Charge', 'Charges', 'FEES'\n    ]\n    batch_stock = [\n        'Orthosis', 'Consumable', 'Tablets', 'Syrups', 'Syringe', 'Ointment',\n        'CAPSULES', 'Drops', 'Injections', 'IV Fluid', 'IV Set', 'Needles',\n        'Dressing', 'Plaster', 'Bandage', 'POWDER', 'INFUTION', 'Drug', 'Medicine', 'Disposable'\n    ]\n\n    if doc.item_group in non_stock:\n        doc.custom_is_drug = 0\n        doc.is_stock_item = 0\n        doc.has_batch_no = 0\n        doc.has_expiry_date = 0\n    elif doc.item_group in batch_stock:\n        doc.is_stock_item = 1\n        doc.has_batch_no = 1\n        doc.has_expiry_date = 1\n",
   "script_type": "DocType Event"
  },
  {

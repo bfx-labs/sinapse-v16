@@ -82,10 +82,9 @@ def create_medical_equipment_asset_category():
 def create_hospital_item_groups():
     groups = [
         {"item_group_name": "Hospital Store", "parent_item_group": "All Item Groups", "is_group": 1},
-        {"item_group_name": "Consumables", "parent_item_group": "Hospital Store", "is_group": 0},
+        {"item_group_name": "Hospital Consumables", "parent_item_group": "Hospital Store", "is_group": 0},
         {"item_group_name": "Medical Equipment", "parent_item_group": "Hospital Store", "is_group": 0},
     ]
-
     for g in groups:
         name = g["item_group_name"]
         if frappe.db.exists("Item Group", name):
@@ -102,7 +101,6 @@ def create_hospital_item_groups():
             "is_group": g["is_group"],
         }).insert(ignore_permissions=True)
         print(f"[setup] Created Item Group: {name}")
-
 
 def create_operating_expense_accounts():
     parent_acct = f"Indirect Expenses - {ABBR}"
