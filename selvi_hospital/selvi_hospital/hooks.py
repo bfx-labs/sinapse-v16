@@ -1058,3 +1058,21 @@ else:
 
 after_migrate.append("selvi_hospital.setup.emergency_drugs.ensure_emergency_drug_schema")
 after_migrate.append("selvi_hospital.setup.purchase_columns.ensure_purchase_warehouse_columns")
+after_migrate.append("selvi_hospital.setup.hospital_setup.setup_hospital_infrastructure")
+
+# Hospital Store / Consumables / Medical Equipment item rules
+if "doc_events" in globals() and isinstance(doc_events, dict):
+    item_events = doc_events.setdefault("Item", {})
+    existing_validate = item_events.get("validate")
+    if isinstance(existing_validate, list):
+        existing_validate.append("selvi_hospital.setup.item_rules.enforce_hospital_item_defaults")
+    elif existing_validate:
+        item_events["validate"] = [existing_validate, "selvi_hospital.setup.item_rules.enforce_hospital_item_defaults"]
+    else:
+        item_events["validate"] = "selvi_hospital.setup.item_rules.enforce_hospital_item_defaults"
+else:
+    doc_events = {
+        "Item": {
+            "validate": "selvi_hospital.setup.item_rules.enforce_hospital_item_defaults"
+        }
+    }
