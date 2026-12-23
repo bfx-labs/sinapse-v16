@@ -1,4 +1,8 @@
-frappe.pages["emergency-drug-regis-1"].on_page_load = function (wrapper) {
+frappe.pages["emergency-drug-matrix"].on_page_load = function (wrapper) {
+    if (frappe.ui.sidebar && frappe.ui.sidebar.set_workspace_sidebar) {
+        frappe.ui.sidebar.set_workspace_sidebar("Outpatient");
+    }
+
     const page = frappe.ui.make_app_page({
         parent: wrapper,
         title: __("Emergency Drug Register"),
@@ -116,7 +120,7 @@ frappe.pages["emergency-drug-regis-1"].on_page_load = function (wrapper) {
             <table class="table table-bordered table-sm edr-table" style="margin:0;font-size:12px;white-space:nowrap;">
             <thead style="background:#f5f7fa;"><tr>
                 <th class="edr-sticky-1">S.No</th><th class="edr-sticky-2">Name of Item</th>
-                <th>Expiry</th><th>Qty</th><th>Added Date</th>`;
+                <th>Batch</th><th>Expiry</th><th>Qty</th><th>Added Date</th>`;
 
         for (let d = 1; d <= days; d++) {
             const hl = (is_curr && d === today_d) ? "background:#e6f4ff;color:#0d6efd;" : "";
@@ -126,15 +130,22 @@ frappe.pages["emergency-drug-regis-1"].on_page_load = function (wrapper) {
             </th>`;
         }
         html += `</tr></thead><tbody>`;
-        state.items.forEach(item => {
+        state.items.forEach((item, idx) => {
             const safe_name = frappe.utils.escape_html(item.item_name);
-            html += `<tr><td class="edr-sticky-1">${item.s_no || ""}</td>
+            const exp_val = item.expiry_date || item.expiry || "";
+            const batch_val = item.batch_no || "";
+            // Convert dd/mm/yyyy -> yyyy-mm-dd for safe date comparison
+            const added_iso = (item.added_date && item.added_date.includes("/"))
+                ? item.added_date.split("/").reverse().join("-")
+                : (item.added_date || "");
+            html += `<tr><td class="edr-sticky-1">${item.s_no || idx + 1}</td>
                 <td class="edr-sticky-2"><b>${safe_name}</b></td>
-                <td>${item.expiry || ""}</td><td style="text-align:center;">${item.qty || ""}</td>
+                <td>${batch_val}</td>
+                <td>${exp_val}</td><td style="text-align:center;">${item.qty || ""}</td>
                 <td>${item.added_date || ""}</td>`;
             for (let d = 1; d <= days; d++) {
                 const cell_date = `${ym}-${String(d).padStart(2, "0")}`;
-                const enabled = item.added_date ? (cell_date >= item.added_date) : true;
+                const enabled = added_iso ? (cell_date >= added_iso) : true;
                 const key = `${ym}|${item.item_name}|${d}`;
                 const legacy = `${item.item_name}|${d}`;
                 const val = state.ticks[key] || state.ticks[legacy];
@@ -188,4 +199,13 @@ frappe.pages["emergency-drug-regis-1"].on_page_load = function (wrapper) {
             }
         },
     });
+};
+
+
+frappe.pages['emergency-drug-matrix'].on_page_show = function() {
+    setTimeout(() => {
+        if (frappe.ui.sidebar && frappe.ui.sidebar.set_workspace_sidebar) {
+            frappe.ui.sidebar.set_workspace_sidebar("Outpatient");
+        }
+    }, 50);
 };
