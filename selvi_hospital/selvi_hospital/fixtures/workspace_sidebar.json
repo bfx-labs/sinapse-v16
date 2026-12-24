@@ -1359,9 +1359,25 @@
     "show_arrow": 0,
     "type": "Link",
     "url": null
+   },
+   {
+    "child": 0,
+    "collapsible": 1,
+    "filters": null,
+    "icon": null,
+    "indent": 0,
+    "keep_closed": 0,
+    "label": "Opening Balance",
+    "link_to": "Opening Balance",
+    "link_type": "DocType",
+    "navigate_to_tab": null,
+    "route_options": null,
+    "show_arrow": 0,
+    "type": "Link",
+    "url": null
    }
   ],
-  "modified": "2026-12-22 15:00:16.492636",
+  "modified": "2026-12-24 15:31:18.134815",
   "module": "Healthcare",
   "module_onboarding": null,
   "name": "Pharmacy",
