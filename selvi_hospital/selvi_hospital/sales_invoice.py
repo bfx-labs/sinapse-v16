@@ -438,3 +438,77 @@ def get_in_stock_emergency_drugs(doctype, txt, searchfield, start, page_len, fil
             "page_len": page_len,
         },
     )
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def get_store_medications(doctype, txt, searchfield, start, page_len, filters):
+	warehouse = (filters or {}).get("warehouse") or "Stores - SH"
+	return frappe.db.sql(
+		"""
+		SELECT DISTINCT m.name, m.generic_name
+		FROM `tabMedication` m
+		INNER JOIN `tabMedication Linked Item` mli ON mli.parent = m.name
+		INNER JOIN `tabBin` b ON b.item_code = mli.item_code
+		WHERE b.warehouse = %(warehouse)s
+			AND b.actual_qty > 0
+			AND (m.name LIKE %(txt)s OR m.generic_name LIKE %(txt)s)
+		ORDER BY m.name
+		LIMIT %(start)s, %(page_len)s
+		""",
+		{"warehouse": warehouse, "txt": f"%{txt}%", "start": start, "page_len": page_len},
+	)
+
+
+
+
+@frappe.whitelist()
+def get_emergency_drugs_to_invoice(encounter=None, inpatient_record=None, appointment=None):
+	"""Return items from custom_emergency_drugs with warehouse set to Emergency Drug - SH."""
+	items = []
+	sources = []
+
+	# Resolve encounter from Patient Visit Entry / Appointment if not passed directly
+	if not encounter and appointment:
+		enc_list = frappe.get_all(
+			"Patient Encounter",
+			filters={"appointment": appointment, "docstatus": ["!=", 2]},
+			pluck="name",
+			order_by="creation desc",
+		)
+		for enc in enc_list:
+			sources.append(("Patient Encounter", enc))
+
+	if encounter and frappe.db.exists("Patient Encounter", encounter):
+		sources.append(("Patient Encounter", encounter))
+	if inpatient_record and frappe.db.exists("Inpatient Record", inpatient_record):
+		sources.append(("Inpatient Record", inpatient_record))
+
+	seen = set()
+	for dt, name in sources:
+		if (dt, name) in seen:
+			continue
+		seen.add((dt, name))
+		doc = frappe.get_doc(dt, name)
+		for row in (doc.get("custom_emergency_drugs") or []):
+			item_code = row.get("drug_code") or row.get("medication")
+			if not item_code:
+				continue
+			if not frappe.db.exists("Item", {"name": item_code, "disabled": 0}):
+				continue
+			item_doc = frappe.get_cached_doc("Item", item_code)
+			desc = ""
+			if row.get("dosage") and row.get("period"):
+				desc = f"{row.dosage} for {row.period}"
+			items.append({
+				"item_code": item_code,
+				"item_name": item_doc.item_name,
+				"description": desc or item_doc.description or item_doc.item_name,
+				"uom": item_doc.stock_uom,
+				"stock_uom": item_doc.stock_uom,
+				"qty": row.get("quantity") or 1,
+				"warehouse": "Emergency Drug - SH",
+				"reference_dt": dt,
+				"reference_dn": name,
+			})
+	return items

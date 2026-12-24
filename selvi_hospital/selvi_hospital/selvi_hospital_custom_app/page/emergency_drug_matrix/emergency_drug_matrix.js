@@ -88,7 +88,7 @@ frappe.pages["emergency-drug-matrix"].on_page_load = function (wrapper) {
             return;
         }
         const d = now.getDate();
-        const $unchecked = $(page.main).find(`.edr-tick[data-day="${d}"]:not(:checked)`);
+        const $unchecked = $(page.main).find(`.edr-tick[data-day="${d}"]:not(:checked):not(:disabled)`);
         if (!$unchecked.length) return;
         const keys = [];
         $unchecked.each(function () {
@@ -108,6 +108,10 @@ frappe.pages["emergency-drug-matrix"].on_page_load = function (wrapper) {
         const days = new Date(year, month, 0).getDate();
         const is_curr = now.getFullYear() === year && (now.getMonth() + 1) === month;
         const today_d = now.getDate();
+        const user_roles = frappe.user_roles || [];
+        const is_admin = (frappe.session.user === "Administrator")
+            || user_roles.includes("Super Admin")
+            || (frappe.session.user || "").toLowerCase().includes("superadmin");
 
         const sticky_css = `<style>
             .edr-table th, .edr-table td { vertical-align: middle; }
@@ -138,14 +142,18 @@ frappe.pages["emergency-drug-matrix"].on_page_load = function (wrapper) {
             const added_iso = (item.added_date && item.added_date.includes("/"))
                 ? item.added_date.split("/").reverse().join("-")
                 : (item.added_date || "");
+            const is_zero_stock = Number(item.qty || 0) <= 0;
+            const display_qty = is_zero_stock ? 0 : item.qty;
             html += `<tr><td class="edr-sticky-1">${item.s_no || idx + 1}</td>
                 <td class="edr-sticky-2"><b>${safe_name}</b></td>
                 <td>${batch_val}</td>
-                <td>${exp_val}</td><td style="text-align:center;">${item.qty || ""}</td>
+                <td>${exp_val}</td><td style="text-align:center;">${display_qty}</td>
                 <td>${item.added_date || ""}</td>`;
             for (let d = 1; d <= days; d++) {
                 const cell_date = `${ym}-${String(d).padStart(2, "0")}`;
-                const enabled = added_iso ? (cell_date >= added_iso) : true;
+                const is_today_cell = is_curr && d === today_d;
+                const can_edit_day = is_admin || is_today_cell;
+                const enabled = !is_zero_stock && (added_iso ? (cell_date >= added_iso) : true);
                 const key = `${ym}|${item.item_name}|${d}`;
                 const legacy = `${item.item_name}|${d}`;
                 const val = state.ticks[key] || state.ticks[legacy];
@@ -155,7 +163,7 @@ frappe.pages["emergency-drug-matrix"].on_page_load = function (wrapper) {
                 const hl = (is_curr && d === today_d) ? "background:#f0f7ff;" : "";
                 html += !enabled
                     ? `<td style="background:#f0f2f5;text-align:center;">—</td>`
-                    : `<td style="text-align:center;${hl}" title="${frappe.utils.escape_html(tip)}"><input type="checkbox" class="edr-tick" data-day="${d}" data-key="${frappe.utils.escape_html(key)}" ${checked} style="cursor:pointer;"></td>`;
+                    : `<td style="text-align:center;${hl}" title="${frappe.utils.escape_html(tip)}"><input type="checkbox" class="edr-tick" data-day="${d}" data-key="${frappe.utils.escape_html(key)}" ${checked} ${can_edit_day ? 'style="cursor:pointer;"' : 'disabled style="cursor:not-allowed;opacity:0.5;"'}></td>`;
             }
             html += `</tr>`;
         });
@@ -166,13 +174,13 @@ frappe.pages["emergency-drug-matrix"].on_page_load = function (wrapper) {
         for (let d = 1; d <= days; d++) {
             const $all = $body.find(`.edr-tick[data-day="${d}"]`);
             const $hdr = $body.find(`.edr-day-all[data-day="${d}"]`);
-            if (!$all.length) $hdr.hide(); else sync_day_header(d);
+            if (!$all.length || (!is_admin && !(is_curr && d === today_d))) $hdr.hide(); else sync_day_header(d);
         }
 
         $body.find(".edr-day-all").on("change", function () {
             const d = $(this).data("day");
             const val = this.checked ? 1 : 0;
-            const $targets = $body.find(`.edr-tick[data-day="${d}"]`).filter(function () {
+            const $targets = $body.find(`.edr-tick[data-day="${d}"]:not(:disabled)`).filter(function () {
                 return (this.checked ? 1 : 0) !== val;
             });
             if (!$targets.length) return;

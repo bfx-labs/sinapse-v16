@@ -1,12 +1,18 @@
 (function () {
-    if (window.__selvi_universal_refresh_bound) return;
-    window.__selvi_universal_refresh_bound = true;
+    if (window.__selvi_universal_refresh_v2) return;
+    window.__selvi_universal_refresh_v2 = true;
 
-    const LIST_POLL_MS = 10000;
+    const LIST_POLL_MS = 4000;
     const REPORT_POLL_MS = 20000;
     let refreshTimer = null;
-    let pendingDoctypeRefresh = null;
     let lastRefreshAt = 0;
+    let lastTypingAt = 0;
+    let lastSignatureByDt = {};
+    let pollInFlight = false;
+
+    $(document).on("keydown input", "input, textarea, select", function () {
+        lastTypingAt = Date.now();
+    });
 
     function getRouteParts() {
         return (typeof frappe !== "undefined" && frappe.get_route) ? (frappe.get_route() || []) : [];
@@ -17,13 +23,15 @@
         if (route.length >= 2 && String(route[0]).toLowerCase() === "list") {
             return route[1];
         }
-        if (
-            window.cur_list &&
-            window.cur_list.doctype &&
-            $(".list-row-container:visible, .frappe-list:visible").length > 0
-        ) {
-            return window.cur_list.doctype;
-        }
+        return null;
+    }
+
+    function getActiveListView(expectedDt) {
+        const dt = expectedDt || getCurrentListDoctype();
+        if (!dt) return null;
+        const pageLv = window.cur_page && cur_page.page && cur_page.page.list_view;
+        if (pageLv && pageLv.doctype === dt) return pageLv;
+        if (window.cur_list && cur_list.doctype === dt) return cur_list;
         return null;
     }
 
@@ -31,50 +39,44 @@
         return $(".modal.show, .modal.in").length > 0;
     }
 
-    function isUserBusy() {
+    function isUserActivelyEditing() {
         if (isModalOpen()) return true;
+        if ($("ul.awesomplete:visible:not([hidden])").length > 0) return true;
+        if (Date.now() - lastTypingAt < 2500) return true;
 
+        const lv = getActiveListView();
+        if (lv && typeof lv.get_checked_items === "function" && lv.get_checked_items().length > 0) {
+            return true;
+        }
         const active = document.activeElement;
-        if (active && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName)) {
+        if (active && (active.tagName === "TEXTAREA" || active.isContentEditable)) {
             return true;
         }
-
-        if (
-            window.cur_list &&
-            typeof window.cur_list.get_checked_items === "function" &&
-            window.cur_list.get_checked_items().length > 0
-        ) {
-            return true;
-        }
-
         return false;
     }
 
     function refreshActivePage(force) {
         if (document.hidden) return;
-        if (!force && isUserBusy()) return;
+        if (!force && isUserActivelyEditing()) return;
 
         const now = Date.now();
-        if (!force && now - lastRefreshAt < 1200) return;
+        if (!force && now - lastRefreshAt < 1000) return;
 
         const route = getRouteParts();
         const routeType = route[0] ? String(route[0]).toLowerCase() : "";
 
-        // 1. Any List / Kanban / Calendar / Image view
         const listDoctype = getCurrentListDoctype();
-        if (listDoctype && window.cur_list && window.cur_list.doctype === listDoctype) {
-            if (typeof window.cur_list.refresh === "function") {
+        if (listDoctype) {
+            const lv = getActiveListView(listDoctype);
+            if (lv && typeof lv.refresh === "function") {
                 lastRefreshAt = now;
-                pendingDoctypeRefresh = null;
-                window.cur_list.refresh();
+                lv.refresh();
             }
             return;
         }
 
-        // 2. Any Query Report / Script Report
         if (
             routeType === "query-report" &&
-            typeof frappe !== "undefined" &&
             frappe.query_report &&
             frappe.query_report.report_name === route[1] &&
             typeof frappe.query_report.refresh === "function"
@@ -84,10 +86,8 @@
             return;
         }
 
-        // 3. Any Workspace / Dashboard page (refreshes Number Cards & Shortcuts)
         if (
             (routeType === "workspaces" || routeType === "workspace" || !routeType) &&
-            typeof frappe !== "undefined" &&
             frappe.workspace &&
             typeof frappe.workspace.refresh === "function"
         ) {
@@ -96,118 +96,132 @@
         }
     }
 
-    function triggerStaggeredRefresh(targetDoctype) {
-        if (targetDoctype) {
-            pendingDoctypeRefresh = targetDoctype;
-        }
-        [150, 550, 1100].forEach((delay) => {
-            setTimeout(() => {
-                if (isModalOpen()) return;
-                const currentDt = getCurrentListDoctype();
-                if (targetDoctype && targetDoctype !== "__any__" && currentDt && currentDt !== targetDoctype) {
-                    return;
+    function scheduleRealtimeRefresh(doctype) {
+        const currentDt = getCurrentListDoctype();
+        if (doctype && currentDt !== doctype) return;
+        if (isModalOpen()) return;
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => refreshActivePage(true), 200);
+    }
+
+    function checkListChangesAndRefresh() {
+        if (document.hidden || pollInFlight || isUserActivelyEditing()) return;
+        const dt = getCurrentListDoctype();
+        if (!dt) return;
+        const lv = getActiveListView(dt);
+        if (!lv) return;
+
+        const filters = typeof lv.get_filters_for_args === "function" ? lv.get_filters_for_args() : [];
+        const sigKey = dt + "::" + JSON.stringify(filters || []);
+        pollInFlight = true;
+
+        Promise.all([
+            new Promise((resolve) => {
+                frappe.call({
+                    method: "frappe.client.get_count",
+                    args: { doctype: dt, filters: filters },
+                    silent: true,
+                    callback: (r) => resolve(r && r.message),
+                    error: () => resolve(null),
+                });
+            }),
+            new Promise((resolve) => {
+                frappe.call({
+                    method: "frappe.client.get_list",
+                    args: {
+                        doctype: dt,
+                        fields: ["name", "modified"],
+                        filters: filters,
+                        order_by: "modified desc",
+                        limit_page_length: 1,
+                    },
+                    silent: true,
+                    callback: (r) => resolve(r && r.message && r.message[0] ? r.message[0] : null),
+                    error: () => resolve(null),
+                });
+            }),
+        ]).then(([count, latest]) => {
+            if (count === null) return;
+            const sig = `${count}|${latest ? latest.name : ""}|${latest ? latest.modified : ""}`;
+            if (!(sigKey in lastSignatureByDt)) {
+                // Record baseline without triggering an extra refresh on initial load
+                lastSignatureByDt[sigKey] = sig;
+                return;
+            }
+            if (lastSignatureByDt[sigKey] !== sig) {
+                lastSignatureByDt[sigKey] = sig;
+                if (!isUserActivelyEditing() && getCurrentListDoctype() === dt) {
+                    lastRefreshAt = Date.now();
+                    lv.refresh();
                 }
-                refreshActivePage(true);
-            }, delay);
+            }
+        }).finally(() => {
+            pollInFlight = false;
         });
     }
 
-    function scheduleRealtimeRefresh(doctype) {
-        const currentDt = getCurrentListDoctype();
-        if (doctype && currentDt !== doctype) {
-            pendingDoctypeRefresh = doctype;
-            return;
-        }
-        if (isModalOpen()) {
-            pendingDoctypeRefresh = doctype || currentDt || "__any__";
-            return;
-        }
-        clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(() => {
-            refreshActivePage(true);
-        }, 250);
-    }
-
-    // Flush pending list/page refresh immediately when any Quick Entry or dialog modal closes
+    // Immediately refresh when Quick Entry or any modal closes
     $(document).on("hidden.bs.modal", function () {
-        const currentDt = getCurrentListDoctype();
-        if (currentDt) {
-            triggerStaggeredRefresh(currentDt);
-        } else {
-            setTimeout(() => refreshActivePage(true), 200);
-        }
+        const dt = getCurrentListDoctype();
+        if (dt) setTimeout(() => refreshActivePage(true), 200);
     });
 
-    // Guarantee refresh after any save/insert/submit/cancel/delete RPC across all DocTypes
+    // Catch all Desk and custom app mutations (save/insert/cancel/delete)
     $(document).ajaxSuccess(function (_event, _xhr, settings) {
         if (!settings || !settings.url) return;
         const url = String(settings.url);
         if (
             url.includes("frappe.desk.form.save.savedocs") ||
+            url.includes("frappe.desk.form.save.cancel") ||
             url.includes("frappe.client.insert") ||
             url.includes("frappe.client.save") ||
             url.includes("frappe.client.delete") ||
-            url.includes("frappe.desk.reportview.delete_items")
+            url.includes("frappe.desk.reportview.delete_items") ||
+            url.includes("selvi_hospital.patient_appointment_delete.delete_visit_entry") ||
+            url.includes("selvi_hospital.sales_invoice_delete.delete_cancelled_sales_invoice") ||
+            url.includes("write_off_expired_batch")
         ) {
-            let savedDoctype = null;
-            try {
-                if (typeof settings.data === "string") {
-                    const params = new URLSearchParams(settings.data);
-                    const docStr = params.get("doc");
-                    if (docStr) {
-                        const parsed = JSON.parse(docStr);
-                        savedDoctype = parsed && parsed.doctype;
-                    }
-                    if (!savedDoctype) {
-                        savedDoctype = params.get("doctype");
-                    }
+            setTimeout(() => {
+                if (!isModalOpen() && getCurrentListDoctype()) {
+                    refreshActivePage(true);
                 }
-            } catch (e) {}
-
-            pendingDoctypeRefresh = savedDoctype || pendingDoctypeRefresh || "__any__";
-            if (!isModalOpen()) {
-                triggerStaggeredRefresh(savedDoctype || "__any__");
-            }
+            }, 250);
         }
     });
 
     function bindGlobalHooks() {
-        // Real-time Socket.IO events for Lists and clean Form views
-        if (typeof frappe !== "undefined" && frappe.realtime && !window.__selvi_rt_universal_bound) {
-            window.__selvi_rt_universal_bound = true;
+        if (typeof frappe !== "undefined" && frappe.realtime && !window.__selvi_rt_universal_v2) {
+            window.__selvi_rt_universal_v2 = true;
 
             frappe.realtime.on("list_update", (data) => {
-                if (data && data.doctype) {
-                    scheduleRealtimeRefresh(data.doctype);
-                }
+                if (data && data.doctype) scheduleRealtimeRefresh(data.doctype);
             });
 
             frappe.realtime.on("doc_update", (data) => {
                 if (
-                    data &&
-                    data.doctype &&
-                    data.name &&
-                    window.cur_frm &&
-                    cur_frm.doctype === data.doctype &&
-                    cur_frm.docname === data.name &&
-                    !cur_frm.is_dirty() &&
-                    !isUserBusy()
+                    data && data.doctype && data.name &&
+                    window.cur_frm && cur_frm.doctype === data.doctype &&
+                    cur_frm.docname === data.name && !cur_frm.is_dirty() &&
+                    !isUserActivelyEditing()
                 ) {
                     cur_frm.reload_doc();
                 }
             });
         }
 
-        // Refresh immediately whenever navigating between ANY pages in Desk
-        if (typeof frappe !== "undefined" && frappe.router && typeof frappe.router.on === "function" && !window.__selvi_router_universal_bound) {
-            window.__selvi_router_universal_bound = true;
+        if (typeof frappe !== "undefined" && frappe.router && typeof frappe.router.on === "function" && !window.__selvi_router_universal_v2) {
+            window.__selvi_router_universal_v2 = true;
             frappe.router.on("change", () => {
-                const currentDt = getCurrentListDoctype();
-                if (currentDt) {
-                    triggerStaggeredRefresh(currentDt);
-                } else {
-                    setTimeout(() => refreshActivePage(true), 300);
-                }
+                const dt = getCurrentListDoctype();
+                if (!dt) return;
+                setTimeout(() => {
+                    const lv = getActiveListView(dt);
+                    if (!lv) return;
+                    // Avoid double-fetching a list that literally just initialized
+                    if (lv.__selvi_init_at && Date.now() - lv.__selvi_init_at < 500) return;
+                    lastRefreshAt = Date.now();
+                    lv.refresh();
+                }, 150);
             });
         }
     }
@@ -216,39 +230,24 @@
     bindGlobalHooks();
 
     window.addEventListener("popstate", () => {
-        const currentDt = getCurrentListDoctype();
-        if (currentDt) {
-            triggerStaggeredRefresh(currentDt);
-        } else {
-            setTimeout(() => refreshActivePage(true), 250);
-        }
+        if (getCurrentListDoctype()) setTimeout(() => refreshActivePage(true), 200);
     });
 
     document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) {
-            const currentDt = getCurrentListDoctype();
-            if (currentDt) {
-                triggerStaggeredRefresh(currentDt);
-            } else {
-                setTimeout(() => refreshActivePage(true), 250);
-            }
+        if (!document.hidden && getCurrentListDoctype()) {
+            setTimeout(() => refreshActivePage(true), 150);
         }
     });
 
-    // Silent background polling fallback across all Lists and Reports
+    // Lightweight change-detection poll (fallback when Socket.IO is unavailable over LAN)
     setInterval(() => {
-        if (document.hidden || isUserBusy()) return;
+        if (document.hidden) return;
         const route = getRouteParts();
         const routeType = route[0] ? String(route[0]).toLowerCase() : "";
-
         if (getCurrentListDoctype()) {
-            if (Date.now() - lastRefreshAt >= LIST_POLL_MS) {
-                refreshActivePage(false);
-            }
-        } else if (routeType === "query-report") {
-            if (Date.now() - lastRefreshAt >= REPORT_POLL_MS) {
-                refreshActivePage(false);
-            }
+            checkListChangesAndRefresh();
+        } else if (routeType === "query-report" && Date.now() - lastRefreshAt >= REPORT_POLL_MS) {
+            refreshActivePage(false);
         }
-    }, 3000);
+    }, LIST_POLL_MS);
 })();

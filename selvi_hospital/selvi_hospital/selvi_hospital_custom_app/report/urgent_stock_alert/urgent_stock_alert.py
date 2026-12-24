@@ -6,10 +6,18 @@ from frappe.utils import flt, add_days, today
 def execute(filters=None):
     filters = filters or {}
     threshold = int(filters.get("days_threshold") or 15)
+    warehouse = filters.get("warehouse")
     from_date = add_days(today(), -30)
     to_date = today()
 
-    items = frappe.db.sql("""
+    bin_wh_cond = "AND b.warehouse = %(warehouse)s" if warehouse else ""
+    sii_wh_cond = "AND sii.warehouse = %(warehouse)s" if warehouse else ""
+    exists_bin_cond = (
+        "AND EXISTS (SELECT 1 FROM `tabBin` bx WHERE bx.item_code = i.name AND bx.warehouse = %(warehouse)s)"
+        if warehouse else ""
+    )
+
+    items = frappe.db.sql(f"""
         SELECT
             i.name AS item_code,
             i.item_name,
@@ -18,7 +26,7 @@ def execute(filters=None):
                 SELECT SUM(b.actual_qty)
                 FROM `tabBin` b
                 WHERE b.item_code = i.name
-                  AND b.warehouse = 'Stores - SH'
+                  {bin_wh_cond}
             ), 0) AS stock_left,
             IFNULL((
                 SELECT SUM(IFNULL(sii.stock_qty, sii.qty))
@@ -28,17 +36,20 @@ def execute(filters=None):
                   AND si.docstatus = 1
                   AND si.is_return = 0
                   AND si.posting_date BETWEEN %(from_date)s AND %(to_date)s
+                  {sii_wh_cond}
             ), 0) AS sold_30d,
             IFNULL((
                 SELECT MAX(ir.warehouse_reorder_level)
                 FROM `tabItem Reorder` ir
                 WHERE ir.parent = i.name
+                  {"AND ir.warehouse = %(warehouse)s" if warehouse else ""}
             ), 0) AS reorder_level
         FROM `tabItem` i
         WHERE i.is_stock_item = 1
           AND i.disabled = 0
           AND i.name != 'Previous Due'
-    """, {"from_date": from_date, "to_date": to_date}, as_dict=True)
+          {exists_bin_cond}
+    """, {"from_date": from_date, "to_date": to_date, "warehouse": warehouse}, as_dict=True)
 
     urgent_rows = []
     for r in items:
@@ -68,7 +79,6 @@ def execute(filters=None):
                 r["stock_status"] = "Low Stock"
             urgent_rows.append(r)
 
-    # Sort active fast-moving shortages first (highest 30d sales, lowest days left)
     urgent_rows.sort(key=lambda x: (flt(x["days_left"]), -flt(x["sold_30d"])))
 
     cols = [

@@ -1038,7 +1038,7 @@
  {
   "app": "Healthcare",
   "charts": [],
-  "content": "[{\"id\": \"-hrs-GmcyV\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>OP Module</b></span>\", \"col\": 12}}, {\"id\": \"fKaNGh_f3X\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"-Bod8cdFxU\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Patient\", \"col\": 4}}, {\"id\": \"1jPgViALxU\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Vital Signs\", \"col\": 4}}, {\"id\": \"KWebswsuMS\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Patient Visit Entry\", \"col\": 4}}, {\"id\": \"fxSCK5Q2BJ\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Patient Encounter\", \"col\": 4}}, {\"id\": \"Xurm-8PsHr\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"OP EMR\", \"col\": 4}}, {\"id\": \"ErhGlukIBw\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Medication Request\", \"col\": 4}}, {\"id\": \"f9TRWlRaRJ\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Service Request\", \"col\": 4}}, {\"id\": \"m3LnkhXclI\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Investigations\", \"col\": 4}}, {\"id\": \"_sJT44SAd0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Sample Collection\", \"col\": 4}}, {\"id\": \"LdyAQo6Mr1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Patient Follow Up\", \"col\": 4}}, {\"id\": \"GBOWqV01aU\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"OP Sales Invoice\", \"col\": 4}}, {\"id\": \"QAyRuJGfxG\", \"type\": \"spacer\", \"data\": {\"col\": 12}}]",
+  "content": "[{\"id\":\"-hrs-GmcyV\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>OP Module</b></span>\",\"col\":12}},{\"id\":\"fKaNGh_f3X\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"-Bod8cdFxU\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient\",\"col\":4}},{\"id\":\"1jPgViALxU\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Vital Signs\",\"col\":4}},{\"id\":\"KWebswsuMS\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Visit Entry\",\"col\":4}},{\"id\":\"fxSCK5Q2BJ\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Encounter\",\"col\":4}},{\"id\":\"Xurm-8PsHr\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"OP EMR\",\"col\":4}},{\"id\":\"ErhGlukIBw\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Medication Request\",\"col\":4}},{\"id\":\"f9TRWlRaRJ\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Service Request\",\"col\":4}},{\"id\":\"m3LnkhXclI\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Investigations\",\"col\":4}},{\"id\":\"_sJT44SAd0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sample Collection\",\"col\":4}},{\"id\":\"LdyAQo6Mr1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Follow Up\",\"col\":4}},{\"id\":\"GBOWqV01aU\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"OP Sales Invoice\",\"col\":4}},{\"id\":\"ZepewaK2sd\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Emergency Drug Register\",\"col\":4}},{\"id\":\"QAyRuJGfxG\",\"type\":\"spacer\",\"data\":{\"col\":12}}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
@@ -1548,7 +1548,7 @@
     "type": "Link"
    }
   ],
-  "modified": "2026-12-22 15:44:39.843101",
+  "modified": "2026-12-23 09:37:53.938112",
   "module": "Healthcare",
   "name": "Outpatient",
   "number_cards": [],
@@ -1583,6 +1583,20 @@
     "report_ref_doctype": null,
     "restrict_to_domain": null,
     "stats_filter": "[]",
+    "type": "DocType",
+    "url": null
+   },
+   {
+    "color": "Grey",
+    "doc_view": "List",
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "Emergency Drug Register",
+    "link_to": "Emergency Drug Register",
+    "report_ref_doctype": null,
+    "restrict_to_domain": null,
+    "stats_filter": null,
     "type": "DocType",
     "url": null
    },
@@ -1725,20 +1739,6 @@
     "stats_filter": "[]",
     "type": "DocType",
     "url": null
-   },
-   {
-    "color": "Green",
-    "doc_view": "",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "Emergency Drug Register",
-    "link_to": "emergency-drug-regis-1",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "Page",
-    "url": ""
    }
   ],
   "title": "Outpatient",

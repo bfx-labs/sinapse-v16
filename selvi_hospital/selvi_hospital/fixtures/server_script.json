@@ -313,13 +313,13 @@
   "doctype_event": "Before Validate",
   "enable_rate_limit": 0,
   "event_frequency": "All",
-  "modified": "2026-11-30 13:29:55.931947",
+  "modified": "2026-12-24 09:43:17.236327",
   "module": null,
   "name": "Sales Invoice Fetch Visit from Encounter",
   "rate_limit_count": 5,
   "rate_limit_seconds": 86400,
   "reference_doctype": "Sales Invoice",
-  "script": "\nif not doc.custom_patient_appointment:\n    encounter_name = None\n    for item in (doc.get(\"items\") or []):\n        if item.get(\"reference_dt\") == \"Patient Encounter\" and item.get(\"reference_dn\"):\n            encounter_name = item.get(\"reference_dn\")\n            break\n\n    if encounter_name:\n        visit_no = frappe.db.get_value(\"Patient Encounter\", encounter_name, \"appointment\")\n        if visit_no:\n            doc.custom_patient_appointment = visit_no\n",
+  "script": "# Guard: clear duplicate Patient Appointment refs if already invoiced\nfor item in (doc.get(\"items\") or []):\n    if item.get(\"reference_dt\") == \"Patient Appointment\" and item.get(\"reference_dn\"):\n        ref_dn = item.get(\"reference_dn\")\n        appt_invoiced = frappe.db.get_value(\"Patient Appointment\", ref_dn, \"invoiced\")\n        already_billed = frappe.db.sql(\n            \"SELECT parent FROM `tabSales Invoice Item` WHERE reference_dt = %s AND reference_dn = %s AND docstatus = 1 AND parent != %s LIMIT 1\",\n            (\"Patient Appointment\", ref_dn, doc.name),\n        )\n        if appt_invoiced or already_billed:\n            item.reference_dt = None\n            item.reference_dn = None\n\nif not doc.custom_patient_appointment:\n    encounter_name = None\n    for item in (doc.get(\"items\") or []):\n        if item.get(\"reference_dt\") == \"Patient Encounter\" and item.get(\"reference_dn\"):\n            encounter_name = item.get(\"reference_dn\")\n            break\n\n    if encounter_name:\n        visit_no = frappe.db.get_value(\"Patient Encounter\", encounter_name, \"appointment\")\n        if visit_no:\n            doc.custom_patient_appointment = visit_no\n",
   "script_type": "DocType Event"
  },
  {
@@ -788,13 +788,13 @@
   "doctype_event": "Before Insert",
   "enable_rate_limit": 0,
   "event_frequency": "All",
-  "modified": "2026-12-22 15:46:36.898078",
+  "modified": "2026-12-23 11:27:08.605652",
   "module": null,
   "name": "Emergency Drug Matrix Get",
   "rate_limit_count": 5,
   "rate_limit_seconds": 86400,
   "reference_doctype": null,
-  "script": "\nticks = {}\nif frappe.db.exists(\"DocType\", \"Emergency Drug Register\"):\n    try:\n        raw = frappe.db.get_single_value(\"Emergency Drug Register\", \"ticks_json\") or \"{}\"\n        ticks = frappe.parse_json(raw) or {}\n    except Exception:\n        ticks = {}\n\nitems = frappe.get_all(\n    \"Emergency Drug Item\",\n    filters={\"active\": 1},\n    fields=[\"s_no\", \"item_name\", \"expiry\", \"qty\", \"added_date\"],\n    order_by=\"s_no asc\",\n    limit_page_length=200,\n)\nfrappe.response[\"message\"] = {\"items\": items, \"ticks\": ticks}\n",
+  "script": "# Fetch all items in Emergency Drug - SH with earliest batch, expiry, qty, and added date (dd/mm/yyyy)\nrows = frappe.db.sql(\"\"\"\n    SELECT\n        b.item_code,\n        COALESCE(i.item_name, b.item_code) AS item_name,\n        b.actual_qty AS qty,\n        (\n            SELECT bt.name\n            FROM `tabBatch` bt\n            WHERE bt.item = b.item_code\n              AND bt.disabled = 0\n            ORDER BY bt.expiry_date ASC, bt.creation ASC\n            LIMIT 1\n        ) AS batch_no,\n        DATE_FORMAT(\n            (\n                SELECT MIN(bt.expiry_date)\n                FROM `tabBatch` bt\n                WHERE bt.item = b.item_code\n                  AND bt.disabled = 0\n                  AND bt.expiry_date IS NOT NULL\n            ),\n            '%%d/%%m/%%Y'\n        ) AS expiry_date,\n        DATE_FORMAT(\n            COALESCE(\n                (\n                    SELECT MIN(sle.posting_date)\n                    FROM `tabStock Ledger Entry` sle\n                    WHERE sle.item_code = b.item_code\n                      AND sle.warehouse = b.warehouse\n                      AND sle.actual_qty > 0\n                      AND sle.is_cancelled = 0\n                ),\n                DATE(b.creation)\n            ),\n            '%%d/%%m/%%Y'\n        ) AS added_date\n    FROM `tabBin` b\n    LEFT JOIN `tabItem` i ON i.name = b.item_code\n    WHERE b.warehouse = %s\n    ORDER BY COALESCE(i.item_name, b.item_code) ASC\n\"\"\", (\"Emergency Drug - SH\",), as_dict=True)\n\n# Read from the exact same Emergency Drug Register doc that Emergency Drug Matrix Tick saves to\ndoc = frappe.get_doc(\"Emergency Drug Register\")\nraw = doc.ticks_json or \"{}\"\ntry:\n    ticks = json.loads(raw) if raw else {}\nexcept Exception:\n    ticks = {}\n\nnow = frappe.utils.now_datetime()\nfrappe.response[\"message\"] = {\n    \"items\": rows,\n    \"ticks\": ticks,\n    \"month\": f\"{now.month:02d}\",\n    \"year\": now.year,\n}",
   "script_type": "API"
  },
  {
@@ -807,13 +807,13 @@
   "doctype_event": "Before Insert",
   "enable_rate_limit": 0,
   "event_frequency": "All",
-  "modified": "2026-12-22 16:00:05.750188",
+  "modified": "2026-12-23 12:25:35.903016",
   "module": null,
   "name": "Emergency Drug Matrix Tick",
   "rate_limit_count": 5,
   "rate_limit_seconds": 86400,
   "reference_doctype": null,
-  "script": "\nkey = frappe.form_dict.get(\"key\")\nkeys_raw = frappe.form_dict.get(\"keys\")\nval = int(frappe.form_dict.get(\"val\") or 0)\n\ndoc = frappe.get_doc(\"Emergency Drug Register\")\nraw = doc.ticks_json or \"{}\"\ntry:\n    ticks = json.loads(raw) or {}\nexcept Exception:\n    ticks = {}\n\nkeys = []\nif keys_raw:\n    try:\n        keys = json.loads(keys_raw) or []\n    except Exception:\n        keys = []\nelif key:\n    keys = [key]\n\nentry = None\nif keys:\n    if val:\n        entry = {\n            \"by\": frappe.session.user,\n            \"at\": frappe.utils.now()[:16],\n        }\n        for k in keys:\n            ticks[k] = entry\n    else:\n        for k in keys:\n            ticks.pop(k, None)\n    doc.ticks_json = json.dumps(ticks)\n    doc.save(ignore_permissions=True)\n    frappe.db.commit()\n\nfrappe.response[\"message\"] = {\"ok\": True, \"entry\": entry, \"keys\": keys}\n",
+  "script": "\nkey = frappe.form_dict.get(\"key\")\nkeys_raw = frappe.form_dict.get(\"keys\")\nval = int(frappe.form_dict.get(\"val\") or 0)\n\nuser = frappe.session.user\nroles = frappe.get_all(\"Has Role\", filters={\"parent\": user, \"parenttype\": \"User\"}, pluck=\"role\")\nis_admin = (user == \"Administrator\") or (\"Super Admin\" in roles) or (\"superadmin\" in user.lower())\n\nkeys = []\nif keys_raw:\n    try:\n        keys = json.loads(keys_raw) or []\n    except Exception:\n        keys = []\nelif key:\n    keys = [key]\n\nif not is_admin and keys:\n    today = frappe.utils.now_datetime()\n    today_ym = f\"{today.year}-{today.month:02d}\"\n    today_d = str(today.day)\n    allowed_keys = []\n    for k in keys:\n        parts = str(k).split(\"|\")\n        # Expected format: YYYY-MM|item_name|day\n        if len(parts) == 3 and parts[0] == today_ym and parts[2] == today_d:\n            allowed_keys.append(k)\n    if len(allowed_keys) != len(keys):\n        frappe.throw(\"You can only check or uncheck today's date.\")\n    keys = allowed_keys\n\ndoc = frappe.get_doc(\"Emergency Drug Register\")\nraw = doc.ticks_json or \"{}\"\ntry:\n    ticks = json.loads(raw) or {}\nexcept Exception:\n    ticks = {}\n\nentry = None\nif keys:\n    if val:\n        entry = {\n            \"by\": user,\n            \"at\": frappe.utils.now()[:16],\n        }\n        for k in keys:\n            ticks[k] = entry\n    else:\n        for k in keys:\n            ticks.pop(k, None)\n    doc.ticks_json = json.dumps(ticks)\n    doc.save(ignore_permissions=True)\n    frappe.db.commit()\n\nfrappe.response[\"message\"] = {\"ok\": True, \"entry\": entry, \"keys\": keys}\n",
   "script_type": "API"
  }
 ]

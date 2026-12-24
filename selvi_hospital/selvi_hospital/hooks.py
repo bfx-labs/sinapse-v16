@@ -40,6 +40,8 @@ app_include_js = [
     "/assets/selvi_hospital/js/auto_sales_invoice_print_format.js",
     "/assets/selvi_hospital/js/stock_banner_draft_only.js",
     "/assets/selvi_hospital/js/timeline_access.js",
+    "/assets/selvi_hospital/js/global_form_tabs_fix.js",
+    "/assets/selvi_hospital/js/sales_invoice_smooth_loader.js",
 ]
 page_js = {"print": "public/js/auto_sales_invoice_print_format.js"}
 
