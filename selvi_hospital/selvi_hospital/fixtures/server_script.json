@@ -313,13 +313,13 @@
   "doctype_event": "Before Validate",
   "enable_rate_limit": 0,
   "event_frequency": "All",
-  "modified": "2026-11-30 13:29:55.931947",
+  "modified": "2026-12-24 09:43:17.236327",
   "module": null,
   "name": "Sales Invoice Fetch Visit from Encounter",
   "rate_limit_count": 5,
   "rate_limit_seconds": 86400,
   "reference_doctype": "Sales Invoice",
-  "script": "\nif not doc.custom_patient_appointment:\n    encounter_name = None\n    for item in (doc.get(\"items\") or []):\n        if item.get(\"reference_dt\") == \"Patient Encounter\" and item.get(\"reference_dn\"):\n            encounter_name = item.get(\"reference_dn\")\n            break\n\n    if encounter_name:\n        visit_no = frappe.db.get_value(\"Patient Encounter\", encounter_name, \"appointment\")\n        if visit_no:\n            doc.custom_patient_appointment = visit_no\n",
+  "script": "# Guard: clear duplicate Patient Appointment refs if already invoiced\nfor item in (doc.get(\"items\") or []):\n    if item.get(\"reference_dt\") == \"Patient Appointment\" and item.get(\"reference_dn\"):\n        ref_dn = item.get(\"reference_dn\")\n        appt_invoiced = frappe.db.get_value(\"Patient Appointment\", ref_dn, \"invoiced\")\n        already_billed = frappe.db.sql(\n            \"SELECT parent FROM `tabSales Invoice Item` WHERE reference_dt = %s AND reference_dn = %s AND docstatus = 1 AND parent != %s LIMIT 1\",\n            (\"Patient Appointment\", ref_dn, doc.name),\n        )\n        if appt_invoiced or already_billed:\n            item.reference_dt = None\n            item.reference_dn = None\n\nif not doc.custom_patient_appointment:\n    encounter_name = None\n    for item in (doc.get(\"items\") or []):\n        if item.get(\"reference_dt\") == \"Patient Encounter\" and item.get(\"reference_dn\"):\n            encounter_name = item.get(\"reference_dn\")\n            break\n\n    if encounter_name:\n        visit_no = frappe.db.get_value(\"Patient Encounter\", encounter_name, \"appointment\")\n        if visit_no:\n            doc.custom_patient_appointment = visit_no\n",
   "script_type": "DocType Event"
  },
  {
