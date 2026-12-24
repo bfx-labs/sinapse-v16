@@ -1,6 +1,13 @@
 frappe.query_reports["Urgent Stock Alert"] = {
     filters: [
         {
+            fieldname: "warehouse",
+            label: __("Warehouse"),
+            fieldtype: "Link",
+            options: "Warehouse",
+            default: "Stores - SH"
+        },
+        {
             fieldname: "days_threshold",
             label: __("Days Left"),
             fieldtype: "Int",

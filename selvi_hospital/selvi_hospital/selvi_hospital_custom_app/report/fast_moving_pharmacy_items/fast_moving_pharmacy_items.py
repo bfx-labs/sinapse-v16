@@ -7,8 +7,12 @@ def execute(filters=None):
     filters = filters or {}
     from_date = filters.get("from_date") or add_days(today(), -30)
     to_date = filters.get("to_date") or today()
+    warehouse = filters.get("warehouse")
 
-    rows = frappe.db.sql("""
+    sii_wh_cond = "AND sii.warehouse = %(warehouse)s" if warehouse else ""
+    bin_wh_cond = "AND b.warehouse = %(warehouse)s" if warehouse else ""
+
+    rows = frappe.db.sql(f"""
         SELECT
             sii.item_code,
             MAX(sii.item_name) AS item_name,
@@ -20,7 +24,7 @@ def execute(filters=None):
                 SELECT SUM(b.actual_qty)
                 FROM `tabBin` b
                 WHERE b.item_code = sii.item_code
-                  AND b.warehouse = 'Stores - SH'
+                  {bin_wh_cond}
             ), 0) AS stock_left
         FROM `tabSales Invoice Item` sii
         INNER JOIN `tabSales Invoice` si ON si.name = sii.parent
@@ -31,8 +35,9 @@ def execute(filters=None):
           AND i.is_stock_item = 1
           AND i.disabled = 0
           AND sii.item_code != 'Previous Due'
+          {sii_wh_cond}
         GROUP BY sii.item_code
-    """, {"from_date": from_date, "to_date": to_date}, as_dict=True)
+    """, {"from_date": from_date, "to_date": to_date, "warehouse": warehouse}, as_dict=True)
 
     # 1. Top 10 by Sold Qty (main table + chart 1)
     top_qty = sorted(rows, key=lambda x: flt(x.sold_qty), reverse=True)[:10]
@@ -90,7 +95,6 @@ def execute(filters=None):
         },
     })
 
-    # Hidden payload carried in message; JS moves the 2x2 dashboard grid directly BELOW the table
     payload_html = f'<script type="application/json" id="fmpi-bottom-dashboard-data">{chart_payload}</script>'
 
     cols = [
@@ -106,45 +110,48 @@ def execute(filters=None):
 
     return cols, top_qty, payload_html, None, report_summary
 
+
 # --- SELVI GROUP CHARTS API ---
 @frappe.whitelist()
-def get_top5_by_item_group(from_date=None, to_date=None):
-	from_date = from_date or "2026-11-16"
-	to_date = to_date or "2026-12-16"
+def get_top5_by_item_group(from_date=None, to_date=None, warehouse=None):
+    from_date = from_date or add_days(today(), -30)
+    to_date = to_date or today()
+    sii_wh_cond = "AND sii.warehouse = %(warehouse)s" if warehouse else ""
 
-	rows = frappe.db.sql(
-		"""
-		SELECT
-			IFNULL(NULLIF(sii.item_group, ''), IFNULL(it.item_group, 'Uncategorized')) AS item_group,
-			sii.item_code,
-			MAX(COALESCE(NULLIF(sii.item_name, ''), it.item_name, sii.item_code)) AS item_name,
-			IFNULL(NULLIF(sii.batch_no, ''), 'No Batch') AS batch_no,
-			SUM(IFNULL(sii.stock_qty, sii.qty)) AS sold_qty
-		FROM `tabSales Invoice Item` sii
-		INNER JOIN `tabSales Invoice` si ON si.name = sii.parent
-		LEFT JOIN `tabItem` it ON it.name = sii.item_code
-		WHERE si.docstatus = 1
-			AND IFNULL(si.is_return, 0) = 0
-			AND IFNULL(it.is_stock_item, 0) = 1
-			AND si.posting_date BETWEEN %(from_date)s AND %(to_date)s
-		GROUP BY item_group, sii.item_code, batch_no
-		ORDER BY item_group, sold_qty DESC
-		""",
-		{"from_date": from_date, "to_date": to_date},
-		as_dict=True,
-	)
+    rows = frappe.db.sql(
+        f"""
+        SELECT
+            IFNULL(NULLIF(sii.item_group, ''), IFNULL(it.item_group, 'Uncategorized')) AS item_group,
+            sii.item_code,
+            MAX(COALESCE(NULLIF(sii.item_name, ''), it.item_name, sii.item_code)) AS item_name,
+            IFNULL(NULLIF(sii.batch_no, ''), 'No Batch') AS batch_no,
+            SUM(IFNULL(sii.stock_qty, sii.qty)) AS sold_qty
+        FROM `tabSales Invoice Item` sii
+        INNER JOIN `tabSales Invoice` si ON si.name = sii.parent
+        LEFT JOIN `tabItem` it ON it.name = sii.item_code
+        WHERE si.docstatus = 1
+            AND IFNULL(si.is_return, 0) = 0
+            AND IFNULL(it.is_stock_item, 0) = 1
+            AND si.posting_date BETWEEN %(from_date)s AND %(to_date)s
+            {sii_wh_cond}
+        GROUP BY item_group, sii.item_code, batch_no
+        ORDER BY item_group, sold_qty DESC
+        """,
+        {"from_date": from_date, "to_date": to_date, "warehouse": warehouse},
+        as_dict=True,
+    )
 
-	grouped = {}
-	for r in rows:
-		grp = str(r.get("item_group") or "Uncategorized")
-		if grp not in grouped:
-			grouped[grp] = []
-		if len(grouped[grp]) < 5:
-			item_label = str(r.get("item_name") or r.get("item_code") or "")
-			batch = str(r.get("batch_no") or "No Batch")
-			label = f"{item_label} ({batch})" if batch != "No Batch" else item_label
-			grouped[grp].append({
-				"label": label,
-				"value": float(r.get("sold_qty") or 0),
-			})
-	return grouped
+    grouped = {}
+    for r in rows:
+        grp = str(r.get("item_group") or "Uncategorized")
+        if grp not in grouped:
+            grouped[grp] = []
+        if len(grouped[grp]) < 5:
+            item_label = str(r.get("item_name") or r.get("item_code") or "")
+            batch = str(r.get("batch_no") or "No Batch")
+            label = f"{item_label} ({batch})" if batch != "No Batch" else item_label
+            grouped[grp].append({
+                "label": label,
+                "value": float(r.get("sold_qty") or 0),
+            })
+    return grouped
