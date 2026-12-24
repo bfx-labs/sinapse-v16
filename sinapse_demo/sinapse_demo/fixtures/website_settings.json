@@ -1,0 +1,9 @@
+{
+  "app_name": "Sinapse",
+  "brand_html": "<span style=\"font-weight:600;\">Sinapse</span>",
+  "app_logo": "/files/sinapse-logo.png",
+  "favicon": "/files/sinapse-logo.png",
+  "banner_image": "/files/sinapse-logo.png",
+  "splash_image": "/files/sinapse-logo.png",
+  "head_html": "\n\n\n\n\n<style id=\"medbridge-login-style\">\n  body[data-path=\"login\"] .page-card-head h4 {\n    font-size: 0;\n  }\n  body[data-path=\"login\"] .page-card-head h4::before {\n    content: \"Welcome! Login to Sinapse\";\n    font-size: 20px;\n    font-weight: 600;\n  }\n  body[data-path=\"login\"] .page-card-head p,\n  body[data-path=\"login\"] .page-card-head .text-muted,\n  body[data-path=\"login\"] .login-content .text-muted {\n    display: none !important;\n  }\n</style>\n"
+}

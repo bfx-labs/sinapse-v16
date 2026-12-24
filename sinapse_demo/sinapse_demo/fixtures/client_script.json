@@ -1,0 +1,17 @@
+[
+  {
+    "name": "MedBridge Referral - Send to Hospital",
+    "owner": "Administrator",
+    "creation": "2026-12-23 15:37:15.982672",
+    "modified": "2026-12-23 15:37:15.982672",
+    "modified_by": "Administrator",
+    "docstatus": 0,
+    "idx": 0,
+    "dt": "MedBridge Referral",
+    "view": "Form",
+    "module": null,
+    "enabled": 1,
+    "script": "\nfrappe.ui.form.on('MedBridge Referral', {\n    refresh(frm) {\n        if (!frm.is_new()) {\n            const label = frm.doc.status === 'Sent' ? __('Resend to Hospital') : __('Send to Hospital');\n            frm.add_custom_button(label, () => {\n                frappe.confirm(\n                    __('Send referral for {0} to {1} ({2})?', [\n                        frm.doc.patient_name,\n                        frm.doc.partner_hospital,\n                        frm.doc.hospital_email || 'No email set'\n                    ]),\n                    () => {\n                        const ts = frappe.datetime.now_datetime();\n                        const note = `[${ts}] Demo dispatch queued to ${frm.doc.partner_hospital} (${frm.doc.hospital_email || 'N/A'}) \u2014 SMTP setup pending.`;\n                        const log = frm.doc.dispatch_log ? frm.doc.dispatch_log + '\\n' + note : note;\n                        frm.set_value('status', 'Sent');\n                        frm.set_value('sent_on', ts);\n                        frm.set_value('dispatch_log', log);\n                        frm.save().then(() => {\n                            frappe.show_alert({ message: __('Referral marked as Sent to {0}', [frm.doc.partner_hospital]), indicator: 'green' });\n                        });\n                    }\n                );\n            }).addClass('btn-primary');\n        }\n    }\n});\n",
+    "doctype": "Client Script"
+  }
+]
