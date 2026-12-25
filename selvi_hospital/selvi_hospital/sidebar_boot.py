@@ -124,6 +124,7 @@ def filter_staff_sidebars(bootinfo):
         "outpatient",
         "inpatient",
         "pharmacy",
+        "daily operations",
         "lab",
         "diagnostics",
         "nurse",
@@ -139,6 +140,18 @@ def filter_staff_sidebars(bootinfo):
         "accounting",
         "erpnext settings",
     }
+
+    # Dynamically allow any Healthcare / custom app workspace already permitted by Frappe roles
+    ws_pages = (bootinfo.get("workspaces") or {}).get("pages") or []
+    for page in ws_pages:
+        if not isinstance(page, dict):
+            continue
+        mod = str(page.get("module") or "").strip().lower()
+        if mod in ("healthcare", "selvi hospital custom app"):
+            for key in ("name", "title", "label"):
+                val = str(page.get(key) or "").strip().lower()
+                if val:
+                    allowed_sidebars.add(val)
 
     # 1. Workspace sidebars & dashboard links inside allowed sidebars
     sb_map = bootinfo.get("workspace_sidebar_item")

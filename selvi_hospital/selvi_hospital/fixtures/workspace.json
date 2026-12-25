@@ -14140,39 +14140,39 @@
   "type": "Workspace"
  },
  {
-  "app": "selvi_hospital",
+  "app": "Healthcare",
   "charts": [],
   "content": "[{\"id\": \"hdr1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Hospital Accounting</b></span>\", \"col\": 12}}, {\"id\": \"sc1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Hospital Expense\", \"col\": 4}}, {\"id\": \"sc2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Hospital Expense Type\", \"col\": 4}}, {\"id\": \"sc3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payment Entry\", \"col\": 4}}, {\"id\": \"sc4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Journal Entry\", \"col\": 4}}, {\"id\": \"sc5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Sales Invoice\", \"col\": 4}}, {\"id\": \"sc6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Purchase Invoice\", \"col\": 4}}, {\"id\": \"sc7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Opening Balance\", \"col\": 4}}, {\"id\": \"sc8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Profit and Loss Statement\", \"col\": 4}}, {\"id\": \"sc9\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"General Ledger\", \"col\": 4}}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
   "external_link": null,
-  "for_user": null,
+  "for_user": "",
   "hide_custom": 0,
   "icon": "accounting",
   "indicator_color": "green",
   "is_hidden": 0,
   "label": "Hospital Accounting",
   "link_to": null,
-  "link_type": "DocType",
+  "link_type": null,
   "links": [],
-  "modified": "2026-12-25 13:42:11.648695",
+  "modified": "2026-12-25 15:26:29.512795",
   "module": "Healthcare",
   "name": "Hospital Accounting",
   "number_cards": [],
-  "parent_page": null,
+  "parent_page": "Healthcare",
   "public": 1,
   "quick_lists": [],
-  "restrict_to_domain": null,
+  "restrict_to_domain": "",
   "roles": [
    {
+    "role": "Administrator"
+   },
+   {
+    "role": "Super Admin"
+   },
+   {
     "role": "System Manager"
-   },
-   {
-    "role": "Accounts Manager"
-   },
-   {
-    "role": "Accounts User"
    }
   ],
   "sequence_id": 0.0,
@@ -14308,30 +14308,30 @@
   "type": "Workspace"
  },
  {
-  "app": "healthcare",
+  "app": "Healthcare",
   "charts": [],
   "content": "[{\"id\":\"hdr1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Hospital Admin</b></span>\",\"col\":12}},{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Users\",\"col\":4}},{\"id\":\"sc2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Role Profile\",\"col\":4}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Healthcare Practitioner\",\"col\":4}},{\"id\":\"sc4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Medical Department\",\"col\":4}},{\"id\":\"sc5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rooms\",\"col\":4}},{\"id\":\"sc6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rooms type\",\"col\":4}},{\"id\":\"sc7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Practitioner Schedule\",\"col\":4}},{\"id\":\"sc8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Address Master\",\"col\":4}},{\"id\":\"sc9\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Warehouses\",\"col\":4}}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
   "external_link": null,
-  "for_user": null,
+  "for_user": "",
   "hide_custom": 0,
   "icon": "setting",
   "indicator_color": "green",
   "is_hidden": 0,
   "label": "Hospital Admin",
   "link_to": null,
-  "link_type": "DocType",
+  "link_type": null,
   "links": [],
-  "modified": "2026-12-25 14:01:20.158519",
+  "modified": "2026-12-25 15:26:29.509921",
   "module": "Healthcare",
   "name": "Hospital Admin",
   "number_cards": [],
-  "parent_page": null,
+  "parent_page": "Healthcare",
   "public": 1,
   "quick_lists": [],
-  "restrict_to_domain": null,
+  "restrict_to_domain": "",
   "roles": [
    {
     "role": "Administrator"
@@ -14476,45 +14476,42 @@
   "type": "Workspace"
  },
  {
-  "app": "healthcare",
+  "app": "Healthcare",
   "charts": [],
-  "content": "[{\"id\": \"hdr1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Daily Operations</b></span>\", \"col\": 12}}, {\"id\": \"sc1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Emergency Drug Register\", \"col\": 4}}, {\"id\": \"sc3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Opening Balance\", \"col\": 4}}, {\"id\": \"sc4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Rooms\", \"col\": 4}}, {\"id\": \"sc5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Rooms type\", \"col\": 4}}, {\"id\": \"sc6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Healthcare Practitioner\", \"col\": 4}}, {\"id\": \"sc7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Patient Address Master\", \"col\": 4}}, {\"id\": \"sc8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Vital Signs\", \"col\": 4}}]",
+  "content": "[{\"id\":\"hdr1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Daily Operations</b></span>\",\"col\":12}},{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Emergency Drug Register\",\"col\":4}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Opening Balance\",\"col\":4}},{\"id\":\"sc4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rooms\",\"col\":4}},{\"id\":\"sc5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rooms type\",\"col\":4}},{\"id\":\"sc6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Healthcare Practitioner\",\"col\":4}},{\"id\":\"sc7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Address Master\",\"col\":4}},{\"id\":\"sc8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Vital Signs\",\"col\":4}}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
   "external_link": null,
-  "for_user": null,
+  "for_user": "",
   "hide_custom": 0,
   "icon": "grid",
   "indicator_color": "green",
   "is_hidden": 0,
   "label": "Daily Operations",
   "link_to": null,
-  "link_type": "DocType",
+  "link_type": null,
   "links": [],
-  "modified": "2026-12-25 14:13:51.075002",
+  "modified": "2026-12-25 15:26:31.997924",
   "module": "Healthcare",
   "name": "Daily Operations",
   "number_cards": [],
-  "parent_page": null,
+  "parent_page": "Healthcare",
   "public": 1,
   "quick_lists": [],
-  "restrict_to_domain": null,
+  "restrict_to_domain": "",
   "roles": [
    {
-    "role": "Administrator"
+    "role": "Desk User"
+   },
+   {
+    "role": "Nursing Staff"
    },
    {
     "role": "Super Admin"
    },
    {
     "role": "System Manager"
-   },
-   {
-    "role": "Nursing Staff"
-   },
-   {
-    "role": "Healthcare Administrator"
    }
   ],
   "sequence_id": 0.0,
@@ -14548,13 +14545,13 @@
     "url": null
    },
    {
-    "color": "Grey",
+    "color": "Green",
     "doc_view": "",
     "format": null,
     "icon": null,
     "kanban_board": null,
-    "label": "Rooms type",
-    "link_to": "Healthcare Service Unit Type",
+    "label": "Opening Balance",
+    "link_to": "Opening Balance",
     "report_ref_doctype": null,
     "restrict_to_domain": null,
     "stats_filter": "[]",
@@ -14567,11 +14564,11 @@
     "format": null,
     "icon": null,
     "kanban_board": null,
-    "label": "Opening Balance",
-    "link_to": "Opening Balance",
+    "label": "Rooms type",
+    "link_to": "Healthcare Service Unit Type",
     "report_ref_doctype": null,
     "restrict_to_domain": null,
-    "stats_filter": null,
+    "stats_filter": "[]",
     "type": "DocType",
     "url": null
    },

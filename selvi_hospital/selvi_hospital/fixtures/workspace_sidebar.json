@@ -788,7 +788,7 @@
     "url": null
    }
   ],
-  "modified": "2026-12-25 14:02:31.543838",
+  "modified": "2026-12-25 14:21:59.347367",
   "module": "Healthcare",
   "module_onboarding": null,
   "name": "Healthcare",
@@ -1841,7 +1841,7 @@
     "child": 0,
     "collapsible": 1,
     "filters": null,
-    "icon": "healthcare",
+    "icon": "heart-pulse",
     "indent": 0,
     "keep_closed": 0,
     "label": "Healthcare",
@@ -1966,7 +1966,7 @@
     "url": null
    }
   ],
-  "modified": "2026-12-25 14:13:50.853009",
+  "modified": "2026-12-25 14:14:46.304505",
   "module": "Healthcare",
   "module_onboarding": null,
   "name": "Daily Operations",
