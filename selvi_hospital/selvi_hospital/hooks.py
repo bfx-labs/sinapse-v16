@@ -27,6 +27,7 @@ app_license = "mit"
 # include js, css files in header of desk.html
 # app_include_css = "/assets/selvi_hospital/css/selvi_hospital.css"
 app_include_js = [
+    "/assets/selvi_hospital/js/inpatient_record_lock_discharged.js",
     "/assets/selvi_hospital/js/report_clear_filters.js",
 	"/assets/selvi_hospital/js/hide_timeline.js",
     "/assets/selvi_hospital/js/patient_appointment_list_columns.js",
@@ -271,6 +272,7 @@ page_js = {"print": "public/js/auto_sales_invoice_print_format.js"}
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 fixtures = [
+    {"dt": "DocType", "filters": [["custom", "=", 1], ["module", "=", "Selvi Hospital Custom App"]]},
     {
         "dt": "Workspace"
     },
@@ -382,6 +384,9 @@ doctype_js = {
 }
 
 doc_events = {
+    "*": {
+        "before_update_after_submit": "selvi_hospital.submit_lock.prevent_edit_after_submit",
+    },
 	"Purchase Receipt": {
         "validate": "selvi_hospital.purchase_receipt.calculate_purchase_receipt_gst",
 		"before_submit": ["selvi_hospital.purchase_receipt.validate_purchase_receipt_mrp"],
@@ -393,7 +398,7 @@ doc_events = {
 		"before_save": "selvi_hospital.events.service_unit_pricing.sync_service_unit_and_type"
 	},
 	"Inpatient Record": {
-		"validate": ["selvi_hospital.ip_drug_chart.lock_saved_chart_entries"],
+		"validate": [["selvi_hospital.ip_drug_chart.lock_saved_chart_entries", "selvi_hospital.submit_lock.prevent_edit_after_discharge"]],
 	},
     "Healthcare Service Unit Type": {
         "before_save": "selvi_hospital.service_unit_type.enforce_day_hours",
