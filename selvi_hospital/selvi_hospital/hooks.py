@@ -291,7 +291,9 @@ fixtures = [
                     "Pharmacy",
                     "Nurse",
                     "Practitioner",
-                    "Hospital Accounting"
+                    "Hospital Accounting",
+                    "Hospital Admin",
+                    "Daily Operations"
                 ]
             ]
         ]
@@ -313,7 +315,9 @@ fixtures = [
                     "Hospital Accounting",
                     "Accounts Setup",
                     "Accounting",
-                    "Financial Reports"
+                    "Financial Reports",
+                    "Hospital Admin",
+                    "Daily Operations"
                 ]
             ]
         ]

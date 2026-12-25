@@ -5,7 +5,7 @@
   "docstatus": 0,
   "doctype": "Desktop Icon",
   "hidden": 0,
-  "icon": "accounting",
+  "icon": "money-coins-1",
   "icon_image": null,
   "icon_type": "Link",
   "label": "Hospital Accounting",
@@ -13,7 +13,7 @@
   "link_to": "Hospital Accounting",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-12-24 16:22:38.499746",
+  "modified": "2026-12-25 13:50:31.378263",
   "name": "Hospital Accounting",
   "parent_icon": null,
   "restrict_removal": 0,
@@ -25,7 +25,7 @@
     "role": "Super Admin"
    }
   ],
-  "sidebar": null,
+  "sidebar": "Hospital Accounting",
   "standard": 0
  },
  {
@@ -42,7 +42,7 @@
   "link_to": "Healthcare",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-12-17 12:08:13.080001",
+  "modified": "2026-12-25 13:40:45.597600",
   "name": "Healthcare",
   "parent_icon": "Marley Health",
   "restrict_removal": 0,
@@ -66,7 +66,7 @@
     "role": "Doctor"
    }
   ],
-  "sidebar": "",
+  "sidebar": "Healthcare",
   "standard": 1
  },
  {
@@ -112,7 +112,7 @@
   "link_to": "Outpatient",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-12-17 12:08:13.100480",
+  "modified": "2026-12-25 13:40:45.600895",
   "name": "Outpatient",
   "parent_icon": "Marley Health",
   "restrict_removal": 0,
@@ -133,7 +133,7 @@
     "role": "Doctor"
    }
   ],
-  "sidebar": null,
+  "sidebar": "Outpatient",
   "standard": 1
  },
  {
@@ -150,7 +150,7 @@
   "link_to": "Inpatient",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-12-17 12:08:13.122030",
+  "modified": "2026-12-25 13:40:45.604002",
   "name": "Inpatient",
   "parent_icon": "Marley Health",
   "restrict_removal": 0,
@@ -171,7 +171,7 @@
     "role": "Doctor"
    }
   ],
-  "sidebar": null,
+  "sidebar": "Inpatient",
   "standard": 1
  },
  {
@@ -223,7 +223,7 @@
   "link_to": "Pharmacy",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-09-25 14:17:17.426856",
+  "modified": "2026-12-25 13:40:45.608011",
   "name": "Pharmacy",
   "parent_icon": null,
   "restrict_removal": 0,
@@ -241,7 +241,7 @@
     "role": "pharmacist"
    }
   ],
-  "sidebar": null,
+  "sidebar": "Pharmacy",
   "standard": 0
  },
  {
@@ -284,7 +284,7 @@
   "link_to": "Financial Reports",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-12-24 16:22:43.814435",
+  "modified": "2026-12-25 13:40:45.614716",
   "name": "Financial Reports",
   "parent_icon": "Accounting",
   "restrict_removal": 0,
@@ -293,7 +293,7 @@
     "role": "Administrator"
    }
   ],
-  "sidebar": "",
+  "sidebar": "Financial Reports",
   "standard": 1
  },
  {
@@ -321,5 +321,59 @@
   ],
   "sidebar": null,
   "standard": 1
+ },
+ {
+  "app": null,
+  "bg_color": "gray",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "setting",
+  "icon_image": null,
+  "icon_type": "Link",
+  "label": "Hospital Admin",
+  "link": null,
+  "link_to": "Hospital Admin",
+  "link_type": "Workspace Sidebar",
+  "logo_url": null,
+  "modified": "2026-12-25 14:01:20.239603",
+  "name": "Hospital Admin",
+  "parent_icon": null,
+  "restrict_removal": 0,
+  "roles": [
+   {
+    "role": "Administrator"
+   },
+   {
+    "role": "Super Admin"
+   },
+   {
+    "role": "System Manager"
+   }
+  ],
+  "sidebar": "Hospital Admin",
+  "standard": 0
+ },
+ {
+  "app": null,
+  "bg_color": "gray",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "grid",
+  "icon_image": null,
+  "icon_type": "Link",
+  "label": "Daily Operations",
+  "link": null,
+  "link_to": "Daily Operations",
+  "link_type": "Workspace Sidebar",
+  "logo_url": null,
+  "modified": "2026-12-25 14:02:31.509485",
+  "name": "Daily Operations",
+  "parent_icon": null,
+  "restrict_removal": 0,
+  "roles": [],
+  "sidebar": "Daily Operations",
+  "standard": 0
  }
 ]
