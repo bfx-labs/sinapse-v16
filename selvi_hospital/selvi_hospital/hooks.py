@@ -272,7 +272,6 @@ page_js = {"print": "public/js/auto_sales_invoice_print_format.js"}
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 fixtures = [
-    {"dt": "DocType", "filters": [["custom", "=", 1], ["module", "=", "Selvi Hospital Custom App"]]},
     {
         "dt": "Workspace"
     },
@@ -292,6 +291,7 @@ fixtures = [
                     "Pharmacy",
                     "Nurse",
                     "Practitioner",
+                    "Hospital Accounting"
                 ]
             ]
         ]
@@ -309,7 +309,11 @@ fixtures = [
                     "Inpatient",
                     "Users",
                     "Lab",
-                    "Pharmacy"
+                    "Pharmacy",
+                    "Hospital Accounting",
+                    "Accounts Setup",
+                    "Accounting",
+                    "Financial Reports"
                 ]
             ]
         ]
@@ -1046,7 +1050,7 @@ fixtures.append({
 # Replace narrow per-field fixture filters so all DB customizations export cleanly
 fixtures = [
     f for f in fixtures
-    if f.get("dt") not in ("Report", "Custom Field", "Property Setter", "DocType")
+    if f.get("dt") not in ("Report", "Custom Field", "Property Setter")
 ]
 fixtures.extend([
     {"dt": "Report", "filters": [["is_standard", "=", "No"]]},
