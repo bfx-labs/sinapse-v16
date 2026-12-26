@@ -1681,5 +1681,16 @@
   "name": "Purchase Receipt - Clinic List Formatter",
   "script": "frappe.listview_settings['Purchase Receipt'] = frappe.listview_settings['Purchase Receipt'] || {};\n\nconst render_bar = (percent) => {\n    const pct = Math.min(Math.max(flt(percent), 0), 100);\n    return `\n        <div class=\"progress\" style=\"height: 8px; margin-top: 6px;\">\n            <div class=\"progress-bar progress-bar-success\" role=\"progressbar\"\n                style=\"width: ${pct}%; background-color: var(--green-500, #2f9e44);\"\n                aria-valuenow=\"${pct}\" aria-valuemin=\"0\" aria-valuemax=\"100\">\n            </div>\n        </div>`;\n};\n\nfrappe.listview_settings['Purchase Receipt'].formatters = {\n    ...(frappe.listview_settings['Purchase Receipt'].formatters || {}),\n    per_billed(value, df, doc) {\n        if (doc.supplier === 'Clinic') {\n            return render_bar(100);\n        }\n        return render_bar(value);\n    },\n    per_returned(value, df, doc) {\n        return render_bar(value);\n    }\n};",
   "view": "List"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Client Script",
+  "dt": "Patient Appointment",
+  "enabled": 1,
+  "modified": "2026-12-26 13:08:44.942476",
+  "module": null,
+  "name": "Selvi PA Suppress Dup Fee Toast",
+  "script": "(function () {\n    if (window.__selvi_fee_toast_patched) return;\n    window.__selvi_fee_toast_patched = true;\n    const orig_alert = frappe.show_alert;\n    let last_msg = \"\";\n    let last_ts = 0;\n\n    frappe.show_alert = function (message, seconds, actions) {\n        const text = (typeof message === \"object\" && message !== null)\n            ? String(message.message || \"\")\n            : String(message || \"\");\n        if (text.includes(\"has fee validity till\")) {\n            const now = Date.now();\n            if (text === last_msg && (now - last_ts) < 3000) {\n                return;\n            }\n            last_msg = text;\n            last_ts = now;\n        }\n        return orig_alert.apply(this, arguments);\n    };\n})();",
+  "view": "Form"
  }
 ]
