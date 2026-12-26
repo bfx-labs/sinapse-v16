@@ -393,7 +393,6 @@ doctype_js = {
 
 doc_events = {
     "*": {
-        "before_update_after_submit": "selvi_hospital.submit_lock.prevent_edit_after_submit",
     },
 	"Purchase Receipt": {
         "validate": "selvi_hospital.purchase_receipt.calculate_purchase_receipt_gst",
