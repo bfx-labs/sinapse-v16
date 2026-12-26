@@ -5,7 +5,7 @@ frappe.query_reports["Urgent Stock Alert"] = {
             label: __("Warehouse"),
             fieldtype: "Link",
             options: "Warehouse",
-            default: "Stores - SH"
+            default: "Pharmacy - SH"
         },
         {
             fieldname: "days_threshold",

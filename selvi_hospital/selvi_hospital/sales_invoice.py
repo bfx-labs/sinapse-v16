@@ -443,7 +443,7 @@ def get_in_stock_emergency_drugs(doctype, txt, searchfield, start, page_len, fil
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def get_store_medications(doctype, txt, searchfield, start, page_len, filters):
-	warehouse = (filters or {}).get("warehouse") or "Stores - SH"
+	warehouse = (filters or {}).get("warehouse") or "Pharmacy - SH"
 	return frappe.db.sql(
 		"""
 		SELECT DISTINCT m.name, m.generic_name

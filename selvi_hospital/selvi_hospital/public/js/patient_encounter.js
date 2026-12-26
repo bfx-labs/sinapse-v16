@@ -166,6 +166,42 @@ frappe.ui.form.on("Patient Encounter", {
                 container.append(section);
             }
 
+            // Display Blood Sugar child table
+            if (doc.custom_blood_sugar_table && doc.custom_blood_sugar_table.length) {
+                const section = $('<div style="grid-column:1/-1"></div>');
+                section.append(
+                    $("<div class='text-muted mb-2'></div>").text("Blood Sugar")
+                );
+
+                const table = $('<table class="table table-bordered"></table>');
+                const columns = [
+                    ["category", "Category"],
+                    ["value", "Value"],
+                    ["time", "Time"]
+                ];
+
+                const header = $("<tr></tr>");
+                columns.forEach(([, label]) => {
+                    header.append($("<th></th>").text(label));
+                });
+
+                table.append($("<thead></thead>").append(header));
+
+                const tbody = $("<tbody></tbody>");
+
+                doc.custom_blood_sugar_table.forEach(row => {
+                    const tr = $("<tr></tr>");
+                    columns.forEach(([key]) => {
+                        tr.append($("<td></td>").text(row[key] ?? ""));
+                    });
+                    tbody.append(tr);
+                });
+
+                table.append(tbody);
+                section.append(table);
+                container.append(section);
+            }
+
             wrapper.empty().append(container);
         };
 

@@ -15,7 +15,7 @@ class MedicineReturn(Document):
             frappe.throw("Medicine Return is configured for Selvi Hospital.")
 
         required_records = [
-            ("Warehouse", "Stores - SH"),
+            ("Warehouse", "Pharmacy - SH"),
             ("Account", "Patient Medicine Refunds - SH"),
             ("Account", "Stock Adjustment - SH"),
             ("Cost Center", "Main - SH")
@@ -95,7 +95,7 @@ class MedicineReturn(Document):
                 "Bin",
                 {
                     "item_code": row.item_code,
-                    "warehouse": "Stores - SH"
+                    "warehouse": "Pharmacy - SH"
                 },
                 "valuation_rate"
             )
@@ -180,7 +180,7 @@ class MedicineReturn(Document):
                 "conversion_factor": 1,
                 "basic_rate": row.valuation_rate,
                 "custom_total_amount": row.refund_amount,
-                "t_warehouse": "Stores - SH",
+                "t_warehouse": "Pharmacy - SH",
                 "batch_no": row.batch_no,
                 "use_serial_batch_fields": 1,
                 "expense_account": "Stock Adjustment - SH",
@@ -246,7 +246,7 @@ class MedicineReturn(Document):
 
 
 @frappe.whitelist()
-def get_medicine_return_batches(item_code, warehouse="Stores - SH", posting_date=None):
+def get_medicine_return_batches(item_code, warehouse="Pharmacy - SH", posting_date=None):
     """Return all enabled batches with current warehouse-wise available stock."""
     if not item_code:
         return []
@@ -516,7 +516,7 @@ def get_sales_invoice_for_medicine_return(sales_invoice):
                     else:
                         mrp = flt(b_info.custom_mrp)
 
-        warehouse = row.get("warehouse") or si.get("set_warehouse") or "Stores - SH"
+        warehouse = row.get("warehouse") or si.get("set_warehouse") or "Pharmacy - SH"
         avail_stock = 0.0
         if batch_no:
             from erpnext.stock.doctype.batch.batch import get_batch_qty

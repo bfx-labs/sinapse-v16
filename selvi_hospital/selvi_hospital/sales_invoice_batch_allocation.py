@@ -156,7 +156,7 @@ def allocate_sales_invoice_batches(doc, method=None):
                 order_by="actual_qty desc",
                 limit=1,
             )
-            warehouse = bins[0].warehouse if bins else "Stores - SH"
+            warehouse = bins[0].warehouse if bins else "Pharmacy - SH"
 
         row.warehouse = warehouse
 
@@ -378,7 +378,7 @@ def create_sales_invoice_batch_bundles(doc, method=None):
         if not row.name or not frappe.db.exists("Sales Invoice Item", row.name):
             continue
 
-        warehouse = row.warehouse or doc.get("set_warehouse") or "Stores - SH"
+        warehouse = row.warehouse or doc.get("set_warehouse") or "Pharmacy - SH"
         conversion_factor = flt(row.conversion_factor) or 1.0
         allocated_stock_qty = abs(
             flt(row.stock_qty) or flt(row.qty) * conversion_factor

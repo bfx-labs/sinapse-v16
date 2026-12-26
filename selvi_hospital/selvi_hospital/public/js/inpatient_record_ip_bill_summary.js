@@ -690,7 +690,7 @@ async function selvi_create_sales_invoice_from_ip(frm) {
             row.item_code = d.drug_code;
             row.item_name = d.drug_name || d.drug_code;
             row.qty = flt(d.quantity) > 0 ? flt(d.quantity) : 1;
-            row.warehouse = "Stores - SH";
+            row.warehouse = "Pharmacy - SH";
         });
 
         frappe.set_route("Form", "Sales Invoice", si.name);
@@ -814,7 +814,7 @@ async function selvi_create_sales_invoice_from_ip(frm) {
             row.item_code = d.drug_code;
             row.item_name = d.drug_name || d.drug_code;
             row.qty = flt(d.quantity) > 0 ? flt(d.quantity) : 1;
-            row.warehouse = "Stores - SH";
+            row.warehouse = "Pharmacy - SH";
         });
 
         await frappe.set_route("Form", "Sales Invoice", si.name);
@@ -870,7 +870,7 @@ async function selvi_create_sales_invoice_from_ip(frm) {
             row.item_code = d.drug_code;
             row.item_name = d.drug_name || d.drug_code;
             row.qty = flt(d.quantity) > 0 ? flt(d.quantity) : 1;
-            row.warehouse = "Stores - SH";
+            row.warehouse = "Pharmacy - SH";
         });
 
         await frappe.set_route("Form", "Sales Invoice", si.name);

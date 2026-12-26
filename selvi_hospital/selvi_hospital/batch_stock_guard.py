@@ -114,7 +114,7 @@ def apply_batch_stock_guard():
 
 
 @frappe.whitelist()
-def get_batch_warehouse_available_qty(batch_no, warehouse="Stores - SH"):
+def get_batch_warehouse_available_qty(batch_no, warehouse="Pharmacy - SH"):
     """Return total available stock for a batch across the entire warehouse."""
     return flt(get_true_batch_ledger_qty(batch_no, warehouse=warehouse))
 

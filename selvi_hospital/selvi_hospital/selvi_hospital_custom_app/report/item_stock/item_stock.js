@@ -58,7 +58,7 @@ fieldname: "warehouse",
 label: __("Warehouse"),
 fieldtype: "Link",
 options: "Warehouse",
-default: "Stores - SH",
+default: "Pharmacy - SH",
 on_change() {
     const r = frappe.query_report;
     if (r && r.report_name === "Item Stock" && frappe.query_reports["Item Stock"].render_item_stock_stats) {

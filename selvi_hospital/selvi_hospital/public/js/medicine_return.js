@@ -22,7 +22,7 @@ frappe.ui.form.on("Medicine Return", {
                 query: "selvi_hospital.selvi_hospital_custom_app.doctype.medicine_return.medicine_return.get_medicine_return_batch_query",
                 filters: {
                     item_code: row.item_code,
-                    warehouse: "Stores - SH",
+                    warehouse: "Pharmacy - SH",
                     posting_date: doc.return_date || frappe.datetime.nowdate()
                 }
             };
@@ -47,7 +47,7 @@ frappe.ui.form.on("Medicine Return", {
                 query: "selvi_hospital.selvi_hospital_custom_app.doctype.medicine_return.medicine_return.get_medicine_return_batch_query",
                 filters: {
                     item_code: row.item_code,
-                    warehouse: "Stores - SH",
+                    warehouse: "Pharmacy - SH",
                     posting_date: doc.return_date || frappe.datetime.nowdate()
                 }
             };
@@ -82,7 +82,7 @@ frappe.ui.form.on("Medicine Return Item", {
             refund_amount: 0,
             valuation_rate: 0,
             serial_and_batch_bundle: "",
-            warehouse: "Stores - SH"
+            warehouse: "Pharmacy - SH"
         });
 
         await frm.set_value("available_stock", 0);
@@ -116,7 +116,7 @@ frappe.ui.form.on("Medicine Return Item", {
             method: "selvi_hospital.selvi_hospital_custom_app.doctype.medicine_return.medicine_return.get_medicine_return_batches",
             args: {
                 item_code: code,
-                warehouse: "Stores - SH",
+                warehouse: "Pharmacy - SH",
                 posting_date: frm.doc.return_date || frappe.datetime.nowdate()
             }
         });
@@ -131,7 +131,7 @@ frappe.ui.form.on("Medicine Return Item", {
                     "Bin",
                     {
                         item_code: code,
-                        warehouse: "Stores - SH"
+                        warehouse: "Pharmacy - SH"
                     },
                     "actual_qty"
                 );
@@ -253,7 +253,7 @@ frappe.ui.form.on("Medicine Return Item", {
                 method: "selvi_hospital.selvi_hospital_custom_app.doctype.medicine_return.medicine_return.get_medicine_return_batches",
                 args: {
                     item_code: selectedItemCode,
-                    warehouse: row.warehouse || "Stores - SH",
+                    warehouse: row.warehouse || "Pharmacy - SH",
                     posting_date: frm.doc.return_date || frappe.datetime.nowdate()
                 }
             });

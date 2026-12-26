@@ -14157,7 +14157,7 @@
   "link_type": null,
   "links": [],
   "modified": "2026-12-25 15:26:29.512795",
-  "module": "Healthcare",
+  "module": null,
   "name": "Hospital Accounting",
   "number_cards": [],
   "parent_page": "Healthcare",
@@ -14325,7 +14325,7 @@
   "link_type": null,
   "links": [],
   "modified": "2026-12-25 15:26:29.509921",
-  "module": "Healthcare",
+  "module": null,
   "name": "Hospital Admin",
   "number_cards": [],
   "parent_page": "Healthcare",
@@ -14476,49 +14476,36 @@
   "type": "Workspace"
  },
  {
-  "app": "Healthcare",
+  "app": null,
   "charts": [],
   "content": "[{\"id\":\"hdr1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Daily Operations</b></span>\",\"col\":12}},{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Emergency Drug Register\",\"col\":4}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Opening Balance\",\"col\":4}},{\"id\":\"sc4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rooms\",\"col\":4}},{\"id\":\"sc5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rooms type\",\"col\":4}},{\"id\":\"sc6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Healthcare Practitioner\",\"col\":4}},{\"id\":\"sc7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Address Master\",\"col\":4}},{\"id\":\"sc8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Vital Signs\",\"col\":4}}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
   "external_link": null,
-  "for_user": "",
+  "for_user": null,
   "hide_custom": 0,
   "icon": "grid",
-  "indicator_color": "green",
+  "indicator_color": null,
   "is_hidden": 0,
   "label": "Daily Operations",
   "link_to": null,
   "link_type": null,
   "links": [],
-  "modified": "2026-12-25 15:26:31.997924",
-  "module": "Healthcare",
+  "modified": "2026-12-26 10:47:31.059867",
+  "module": null,
   "name": "Daily Operations",
   "number_cards": [],
-  "parent_page": "Healthcare",
+  "parent_page": null,
   "public": 1,
   "quick_lists": [],
-  "restrict_to_domain": "",
-  "roles": [
-   {
-    "role": "Desk User"
-   },
-   {
-    "role": "Nursing Staff"
-   },
-   {
-    "role": "Super Admin"
-   },
-   {
-    "role": "System Manager"
-   }
-  ],
+  "restrict_to_domain": null,
+  "roles": [],
   "sequence_id": 0.0,
   "shortcuts": [
    {
-    "color": "Grey",
-    "doc_view": "",
+    "color": null,
+    "doc_view": null,
     "format": null,
     "icon": null,
     "kanban_board": null,
@@ -14531,22 +14518,8 @@
     "url": null
    },
    {
-    "color": "Grey",
-    "doc_view": "",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "Rooms",
-    "link_to": "Healthcare Service Unit",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": "[]",
-    "type": "DocType",
-    "url": null
-   },
-   {
-    "color": "Green",
-    "doc_view": "",
+    "color": null,
+    "doc_view": null,
     "format": null,
     "icon": null,
     "kanban_board": null,
@@ -14554,13 +14527,27 @@
     "link_to": "Opening Balance",
     "report_ref_doctype": null,
     "restrict_to_domain": null,
-    "stats_filter": "[]",
+    "stats_filter": null,
+    "type": "Report",
+    "url": null
+   },
+   {
+    "color": null,
+    "doc_view": null,
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "Rooms",
+    "link_to": "Healthcare Service Unit",
+    "report_ref_doctype": null,
+    "restrict_to_domain": null,
+    "stats_filter": null,
     "type": "DocType",
     "url": null
    },
    {
-    "color": "Grey",
-    "doc_view": "",
+    "color": null,
+    "doc_view": null,
     "format": null,
     "icon": null,
     "kanban_board": null,
@@ -14568,13 +14555,13 @@
     "link_to": "Healthcare Service Unit Type",
     "report_ref_doctype": null,
     "restrict_to_domain": null,
-    "stats_filter": "[]",
+    "stats_filter": null,
     "type": "DocType",
     "url": null
    },
    {
-    "color": "Grey",
-    "doc_view": "",
+    "color": null,
+    "doc_view": null,
     "format": null,
     "icon": null,
     "kanban_board": null,
@@ -14587,13 +14574,13 @@
     "url": null
    },
    {
-    "color": "Grey",
-    "doc_view": "",
+    "color": null,
+    "doc_view": null,
     "format": null,
     "icon": null,
     "kanban_board": null,
     "label": "Patient Address Master",
-    "link_to": "Patient Address Master",
+    "link_to": "Address",
     "report_ref_doctype": null,
     "restrict_to_domain": null,
     "stats_filter": null,
@@ -14601,8 +14588,8 @@
     "url": null
    },
    {
-    "color": "Grey",
-    "doc_view": "",
+    "color": null,
+    "doc_view": null,
     "format": null,
     "icon": null,
     "kanban_board": null,

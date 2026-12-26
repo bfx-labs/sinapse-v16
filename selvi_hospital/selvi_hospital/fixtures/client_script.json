@@ -1670,5 +1670,16 @@
   "name": "Healthcare Service Unit Pricing AutoCalc",
   "script": "frappe.ui.form.on(\"Healthcare Service Unit\", {\n    service_unit_type(frm) {\n        if (!frm.doc.service_unit_type) return;\n        frappe.db.get_value(\n            \"Healthcare Service Unit Type\",\n            frm.doc.service_unit_type,\n            [\"rate\", \"custom_room_rent__charge\", \"custom_nursing_charge\", \"custom_house_keeping_charge\"],\n            (r) => {\n                if (!r) return;\n                const rent = flt(r.custom_room_rent__charge);\n                const nursing = flt(r.custom_nursing_charge);\n                const hk = flt(r.custom_house_keeping_charge);\n                const total = flt(r.rate) > 0 ? flt(r.rate) : (rent + nursing + hk);\n                frm.set_value(\"custom_room_rent__charge\", rent);\n                frm.set_value(\"custom_nursing_charge\", nursing);\n                frm.set_value(\"custom_house_keeping_charge\", hk);\n                frm.set_value(\"custom_total_rate\", total);\n            }\n        );\n    },\n    custom_room_rent__charge(frm) { frm.trigger(\"recalc_total_rate\"); },\n    custom_nursing_charge(frm) { frm.trigger(\"recalc_total_rate\"); },\n    custom_house_keeping_charge(frm) { frm.trigger(\"recalc_total_rate\"); },\n    recalc_total_rate(frm) {\n        const total = flt(frm.doc.custom_room_rent__charge) + flt(frm.doc.custom_nursing_charge) + flt(frm.doc.custom_house_keeping_charge);\n        frm.set_value(\"custom_total_rate\", total);\n    }\n});",
   "view": "Form"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Client Script",
+  "dt": "Purchase Receipt",
+  "enabled": 1,
+  "modified": "2026-12-26 10:58:03.912265",
+  "module": null,
+  "name": "Purchase Receipt - Clinic List Formatter",
+  "script": "frappe.listview_settings['Purchase Receipt'] = frappe.listview_settings['Purchase Receipt'] || {};\n\nconst render_bar = (percent) => {\n    const pct = Math.min(Math.max(flt(percent), 0), 100);\n    return `\n        <div class=\"progress\" style=\"height: 8px; margin-top: 6px;\">\n            <div class=\"progress-bar progress-bar-success\" role=\"progressbar\"\n                style=\"width: ${pct}%; background-color: var(--green-500, #2f9e44);\"\n                aria-valuenow=\"${pct}\" aria-valuemin=\"0\" aria-valuemax=\"100\">\n            </div>\n        </div>`;\n};\n\nfrappe.listview_settings['Purchase Receipt'].formatters = {\n    ...(frappe.listview_settings['Purchase Receipt'].formatters || {}),\n    per_billed(value, df, doc) {\n        if (doc.supplier === 'Clinic') {\n            return render_bar(100);\n        }\n        return render_bar(value);\n    },\n    per_returned(value, df, doc) {\n        return render_bar(value);\n    }\n};",
+  "view": "List"
  }
 ]
