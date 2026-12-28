@@ -1,0 +1,35 @@
+{
+ "content": null,
+ "creation": "2026-12-22 15:44:09.574679",
+ "docstatus": 0,
+ "doctype": "Page",
+ "idx": 0,
+ "modified": "2026-12-28 21:41:35.445211",
+ "modified_by": "Administrator",
+ "module": "Selvi Hospital Custom App",
+ "name": "emergency-drug-matrix",
+ "owner": "Administrator",
+ "page_name": "emergency-drug-matrix",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Healthcare Administrator"
+  },
+  {
+   "role": "Nursing Staff Test"
+  },
+  {
+   "role": "Nursing User"
+  },
+  {
+   "role": "Nursing Staff"
+  }
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "Emergency Drug Register"
+}
