@@ -119,6 +119,7 @@ return;
 const rows = Array.isArray(report.data) ? report.data : [];
 const uniqueItems = new Set();
 const latestValuationByKey = new Map();
+const latestMrpByKey = new Map();
 let clinicPurchaseQty = 0;
 let clinicPurchaseValue = 0;
 let ledgerEntries = 0;
@@ -137,6 +138,10 @@ const key = `${itemCode}||${wh}||${batch}`;
 if (row.stock_value !== undefined && row.stock_value !== null) {
 latestValuationByKey.set(key, flt(row.stock_value));
 }
+if (row.qty_after_transaction !== undefined && row.qty_after_transaction !== null) {
+const rowMrp = flt(row.mrp || row.custom_mrp || 0);
+latestMrpByKey.set(key, Math.max(flt(row.qty_after_transaction), 0) * rowMrp);
+}
 
 const inQty = flt(row.in_qty);
 const incRate = flt(row.incoming_rate);
@@ -151,6 +156,10 @@ clinicPurchaseValue += inQty * mrp;
 let totalValuation = 0;
 latestValuationByKey.forEach((val) => {
 totalValuation += val;
+});
+let totalMrpValuation = 0;
+latestMrpByKey.forEach((val) => {
+totalMrpValuation += val;
 });
 
 const formatINR = (val) =>
@@ -171,8 +180,8 @@ const html = `
 
 <div style="background:#fff;border:1px solid #e5e7eb;border-left:3px solid #0d9488;border-radius:8px;padding:12px 14px;">
 <div style="font-size:11.5px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;">Total Valuation</div>
-<div style="font-size:20px;font-weight:700;color:#111827;margin:4px 0 4px;">${formatINR(totalValuation)}</div>
-<div style="font-size:11.5px;color:#6b7280;">Closing stock valuation</div>
+<div style="font-size:18px;font-weight:700;color:#111827;margin:4px 0 2px;">Rate: ${formatINR(totalValuation)}</div>
+<div style="font-size:13px;font-weight:600;color:#0f766e;">MRP: ${formatINR(totalMrpValuation)}</div>
 </div>
 
 <div style="background:#fffbeb;border:1px solid #fde68a;border-left:3px solid #d97706;border-radius:8px;padding:12px 14px;">
@@ -228,6 +237,12 @@ this.render_item_stock_stats(frappe.query_report);
 
 onload: function (report) {
 		report.page.remove_inner_button(__("View Stock Balance"));
+                report.page.add_inner_button(__("Today"), async () => {
+                    const today = frappe.datetime.get_today();
+                    await report.set_filter_value("from_date", today);
+                    await report.set_filter_value("to_date", today);
+                    report.refresh();
+                });
 		setTimeout(() => report.page.remove_inner_button(__("View Stock Balance")), 100);
 if (!window._selvi_url_banner_observer) {
 window._selvi_url_banner_observer = new MutationObserver(() => {

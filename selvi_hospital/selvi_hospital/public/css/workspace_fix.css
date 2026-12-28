@@ -1,0 +1,25 @@
+/* Auto-pack Frappe Workspace shortcuts cleanly when hidden by permissions */
+.editor-js-container .codex-editor__redactor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: stretch;
+}
+
+.editor-js-container .ce-block:has(.widget-head),
+.editor-js-container .ce-block:has(.ce-header) {
+    flex: 0 0 100%;
+    width: 100%;
+}
+
+.editor-js-container .ce-block:has(.shortcut-widget-box) {
+    flex: 0 0 calc(33.333% - 8px);
+    max-width: calc(33.333% - 8px);
+    margin: 0 !important;
+}
+
+.editor-js-container .ce-block:empty,
+.editor-js-container .ce-block:has(.widget-group-body:empty),
+.editor-js-container .ce-block .shortcut-widget-box:empty {
+    display: none !important;
+}

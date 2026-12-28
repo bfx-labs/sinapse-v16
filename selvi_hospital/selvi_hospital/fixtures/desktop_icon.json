@@ -13,7 +13,7 @@
   "link_to": "Hospital Accounting",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-12-25 13:50:31.378263",
+  "modified": "2026-12-28 15:41:28.952725",
   "name": "Hospital Accounting",
   "parent_icon": null,
   "restrict_removal": 0,
@@ -23,6 +23,9 @@
    },
    {
     "role": "Super Admin"
+   },
+   {
+    "role": "Hospital Accountant"
    }
   ],
   "sidebar": "Hospital Accounting",
@@ -223,7 +226,7 @@
   "link_to": "Pharmacy",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-12-25 13:40:45.608011",
+  "modified": "2026-12-28 15:41:28.950915",
   "name": "Pharmacy",
   "parent_icon": null,
   "restrict_removal": 0,
@@ -239,6 +242,9 @@
    },
    {
     "role": "pharmacist"
+   },
+   {
+    "role": "Hospital Accountant"
    }
   ],
   "sidebar": "Pharmacy",
@@ -258,13 +264,16 @@
   "link_to": "",
   "link_type": "External",
   "logo_url": null,
-  "modified": "2026-12-24 16:22:43.812335",
+  "modified": "2026-12-28 15:38:20.764738",
   "name": "Accounting",
   "parent_icon": "",
   "restrict_removal": 0,
   "roles": [
    {
     "role": "Administrator"
+   },
+   {
+    "role": "Hospital Accountant"
    }
   ],
   "sidebar": null,
@@ -310,13 +319,16 @@
   "link_to": "Accounts Setup",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-12-24 16:22:43.808397",
+  "modified": "2026-12-28 15:38:20.567168",
   "name": "Accounts Setup",
   "parent_icon": "Accounting",
   "restrict_removal": 0,
   "roles": [
    {
     "role": "Administrator"
+   },
+   {
+    "role": "Hospital Accountant"
    }
   ],
   "sidebar": null,
@@ -368,11 +380,30 @@
   "link_to": "Daily Operations",
   "link_type": "Workspace Sidebar",
   "logo_url": null,
-  "modified": "2026-12-26 10:46:54.187549",
+  "modified": "2026-12-28 15:47:10.516116",
   "name": "Daily Operations",
   "parent_icon": null,
   "restrict_removal": 0,
-  "roles": [],
+  "roles": [
+   {
+    "role": "Administrator"
+   },
+   {
+    "role": "System Manager"
+   },
+   {
+    "role": "Super Admin"
+   },
+   {
+    "role": "Nursing Staff"
+   },
+   {
+    "role": "Nursing Staff Test"
+   },
+   {
+    "role": "pharmacist"
+   }
+  ],
   "sidebar": "Daily Operations",
   "standard": 0
  }

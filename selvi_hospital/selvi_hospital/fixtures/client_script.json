@@ -92,10 +92,10 @@
   "doctype": "Client Script",
   "dt": "Patient",
   "enabled": 1,
-  "modified": "2026-07-11 17:39:05.625008",
+  "modified": "2026-12-28 14:19:06.712096",
   "module": null,
   "name": "Patient",
-  "script": "frappe.listview_settings['Patient'] = {\r\n    refresh(listview) {\r\n\r\n        // Remove heart icon\r\n        $(\".list-row-like\").remove();\r\n\r\n        // Remove comment icon\r\n        $(\".comment-count\").remove();\r\n        $(\".list-row-comment-count\").remove();\r\n        $(\".comment-icon\").remove();\r\n        $('[data-original-title=\"Comments\"]').remove();\r\n\r\n        setTimeout(() => {\r\n\r\n            // Add S.No header only once\r\n            if (!$('.serial-no-header').length) {\r\n                $('.list-row-head .list-row-checkbox').after(`\r\n                    <div class=\"list-row-col serial-no-header text-center\"\r\n                         style=\"width:60px; font-weight:600;\">\r\n                        S.No\r\n                    </div>\r\n                `);\r\n            }\r\n\r\n            // Add S.No to each row\r\n            $('.result-list .list-row-container').each(function(i) {\r\n\r\n                if (!$(this).find('.serial-no-cell').length) {\r\n                    $(this).find('.list-row-checkbox').after(`\r\n                        <div class=\"list-row-col serial-no-cell text-center\"\r\n                             style=\"width:60px;\">\r\n                            ${i + 1}\r\n                        </div>\r\n                    `);\r\n                }\r\n\r\n            });\r\n\r\n        }, 500);\r\n    }\r\n};",
+  "script": "frappe.listview_settings['Patient'] = {\n    formatters: {\n        mobile(value) {\n            if (!value) return \"\";\n            const phone = String(value).replace(/\\s+/g, \"\");\n            if (phone.length <= 4) return phone;\n            return `${phone.slice(0, 2)}${\"*\".repeat(Math.max(phone.length - 4, 1))}${phone.slice(-2)}`;\n        }\n    },\n    refresh(listview) {\n        if (!listview || !listview.$result) return;\n\n        // Scope icon cleanup to this listview only\n        listview.$result.find(\".list-row-like, .comment-count, .list-row-comment-count, .comment-icon\").remove();\n        listview.$result.find('[data-original-title=\"Comments\"]').remove();\n\n        // Add S.No header once\n        const $head = listview.$result.find(\".list-row-head .list-row-checkbox\");\n        if ($head.length && !listview.$result.find(\".serial-no-header\").length) {\n            $head.after(`\n                <div class=\"list-row-col serial-no-header text-center\" style=\"width:60px; font-weight:600;\">\n                    S.No\n                </div>\n            `);\n        }\n\n        // Rebuild S.No cleanly on every refresh so new patients appear accurately\n        listview.$result.find(\".serial-no-cell\").remove();\n        listview.$result.find(\".result-list .list-row-container\").each(function(i) {\n            $(this).find(\".list-row-checkbox\").after(`\n                <div class=\"list-row-col serial-no-cell text-center\" style=\"width:60px;\">\n                    ${i + 1}\n                </div>\n            `);\n        });\n    }\n};",
   "view": "List"
  },
  {
@@ -410,8 +410,8 @@
   "docstatus": 0,
   "doctype": "Client Script",
   "dt": "Patient",
-  "enabled": 1,
-  "modified": "2026-09-08 18:17:59.575511",
+  "enabled": 0,
+  "modified": "2026-12-28 14:19:06.709074",
   "module": null,
   "name": "Mask Patient Mobile Number",
   "script": "frappe.listview_settings[\"Patient\"] = {\r\n    formatters: {\r\n        mobile(value) {\r\n            if (!value) {\r\n                return \"\";\r\n            }\r\n\r\n            const phone = String(value).replace(/\\s+/g, \"\");\r\n\r\n            // Don't mask very short numbers\r\n            if (phone.length <= 4) {\r\n                return phone;\r\n            }\r\n\r\n            const firstTwo = phone.slice(0, 2);\r\n            const lastTwo = phone.slice(-2);\r\n            const maskedCount = Math.max(phone.length - 4, 1);\r\n\r\n            return `${firstTwo}${\"*\".repeat(maskedCount)}${lastTwo}`;\r\n        }\r\n    }\r\n};",

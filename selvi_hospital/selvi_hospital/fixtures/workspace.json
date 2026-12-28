@@ -6384,7 +6384,7 @@
     "type": "Link"
    }
   ],
-  "modified": "2026-12-03 11:41:22.377859",
+  "modified": "2026-12-28 15:47:10.362134",
   "module": "Stock",
   "name": "Stock",
   "number_cards": [
@@ -11415,7 +11415,7 @@
   "link_to": null,
   "link_type": "DocType",
   "links": [],
-  "modified": "2026-12-21 13:20:20.467206",
+  "modified": "2026-12-28 15:37:10.159304",
   "module": "Healthcare",
   "name": "Pharmacy",
   "number_cards": [],
@@ -11438,6 +11438,9 @@
    },
    {
     "role": "pharmacist"
+   },
+   {
+    "role": "Hospital Accountant"
    }
   ],
   "sequence_id": 0.0,
@@ -11581,6 +11584,20 @@
     "stats_filter": "[]",
     "type": "DocType",
     "url": null
+   },
+   {
+    "color": null,
+    "doc_view": "",
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "Daily Batch-wise Sales",
+    "link_to": "Daily Batch-wise Sales Summary",
+    "report_ref_doctype": "Sales Invoice",
+    "restrict_to_domain": null,
+    "stats_filter": null,
+    "type": "Report",
+    "url": null
    }
   ],
   "title": "Pharmacy",
@@ -11603,7 +11620,7 @@
   "link_to": null,
   "link_type": "DocType",
   "links": [],
-  "modified": "2026-12-21 13:29:09.961530",
+  "modified": "2026-12-28 15:52:19.173884",
   "module": "Healthcare",
   "name": "Reports",
   "number_cards": [],
@@ -11617,6 +11634,9 @@
    },
    {
     "role": "Super Admin"
+   },
+   {
+    "role": "Hospital Accountant"
    }
   ],
   "sequence_id": 0.0,
@@ -12436,7 +12456,7 @@
  {
   "app": "healthcare",
   "charts": [],
-  "content": "[{\"id\":\"-Bod8cdFxU\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient\",\"col\":4}},{\"id\":\"KWebswsuMS\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Appoinment \",\"col\":4}},{\"id\":\"Go0GQXAj3Z\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Encounter\",\"col\":4}},{\"id\":\"1jPgViALxU\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Healthcare Practitioner\",\"col\":4}},{\"id\":\"KLTQ6zh62g\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Follow Up\",\"col\":4}},{\"id\":\"k3X-1JGWgd\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Healthcare Service Unit\",\"col\":4}},{\"id\":\"QAyRuJGfxG\",\"type\":\"spacer\",\"data\":{\"col\":12}}]",
+  "content": "[{\"id\":\"-Bod8cdFxU\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient\",\"col\":4}},{\"id\":\"KWebswsuMS\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Appoinment \",\"col\":4}},{\"id\":\"Go0GQXAj3Z\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Encounter\",\"col\":4}},{\"id\":\"1jPgViALxU\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Healthcare Practitioner\",\"col\":4}},{\"id\":\"KLTQ6zh62g\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Follow Up\",\"col\":4}},{\"id\":\"k3X-1JGWgd\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Healthcare Service Unit\",\"col\":4}},{\"id\":\"5e8acf12ad\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"OP/IP Visits Stats\",\"col\":4}}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
@@ -13004,9 +13024,24 @@
     "only_for": null,
     "report_ref_doctype": "Patient",
     "type": "Link"
+   },
+   {
+    "dependencies": null,
+    "description": null,
+    "hidden": 0,
+    "icon": null,
+    "is_query_report": 1,
+    "label": "OP IP Visits",
+    "link_count": 0,
+    "link_to": "OP IP Visits",
+    "link_type": "Report",
+    "onboard": 0,
+    "only_for": null,
+    "report_ref_doctype": null,
+    "type": "Link"
    }
   ],
-  "modified": "2026-12-17 22:26:14.227966",
+  "modified": "2026-12-28 13:24:44.562157",
   "module": "Healthcare",
   "name": "Healthcare",
   "number_cards": [],
@@ -13045,6 +13080,20 @@
     "restrict_to_domain": null,
     "stats_filter": "[]",
     "type": "DocType",
+    "url": null
+   },
+   {
+    "color": "Blue",
+    "doc_view": "",
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "OP/IP Visits Stats",
+    "link_to": "OP IP Visits",
+    "report_ref_doctype": "Patient Encounter",
+    "restrict_to_domain": null,
+    "stats_filter": null,
+    "type": "Report",
     "url": null
    },
    {
@@ -13111,160 +13160,6 @@
     "kanban_board": null,
     "label": "Healthcare Practitioner",
     "link_to": "Healthcare Practitioner",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "DocType",
-    "url": null
-   },
-   {
-    "color": "Green",
-    "doc_view": "List",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "Sample Collection",
-    "link_to": "Sample Collection",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "DocType",
-    "url": null
-   },
-   {
-    "color": "Grey",
-    "doc_view": "List",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "Medication Request",
-    "link_to": "Medication Request",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "DocType",
-    "url": null
-   },
-   {
-    "color": "Green",
-    "doc_view": "List",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "Investigations",
-    "link_to": "Lab Test",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "DocType",
-    "url": null
-   },
-   {
-    "color": "Grey",
-    "doc_view": "List",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "Service Request",
-    "link_to": "Service Request",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "DocType",
-    "url": null
-   },
-   {
-    "color": "Green",
-    "doc_view": "List",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "Vital Signs",
-    "link_to": "Vital Signs",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "DocType",
-    "url": null
-   },
-   {
-    "color": "Green",
-    "doc_view": "List",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "OP Sales Invoice",
-    "link_to": "Sales Invoice",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "DocType",
-    "url": null
-   },
-   {
-    "color": "Grey",
-    "doc_view": "List",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "Ip Bill Summary",
-    "link_to": "IP Bill Summary",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "DocType",
-    "url": null
-   },
-   {
-    "color": "Grey",
-    "doc_view": "List",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "Discharge Summary",
-    "link_to": "Discharge Report",
-    "report_ref_doctype": "Inpatient Record",
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "Report",
-    "url": null
-   },
-   {
-    "color": "Grey",
-    "doc_view": "List",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "Advance",
-    "link_to": "Payment Entry",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "DocType",
-    "url": null
-   },
-   {
-    "color": "Pink",
-    "doc_view": "List",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "IP Admission",
-    "link_to": "Inpatient Record",
-    "report_ref_doctype": null,
-    "restrict_to_domain": null,
-    "stats_filter": null,
-    "type": "DocType",
-    "url": null
-   },
-   {
-    "color": "Pink",
-    "doc_view": "List",
-    "format": null,
-    "icon": null,
-    "kanban_board": null,
-    "label": "OT Booking",
-    "link_to": "Clinical Procedure",
     "report_ref_doctype": null,
     "restrict_to_domain": null,
     "stats_filter": null,
@@ -14156,7 +14051,7 @@
   "link_to": null,
   "link_type": null,
   "links": [],
-  "modified": "2026-12-25 15:26:29.512795",
+  "modified": "2026-12-28 15:38:20.839831",
   "module": null,
   "name": "Hospital Accounting",
   "number_cards": [],
@@ -14173,6 +14068,9 @@
    },
    {
     "role": "System Manager"
+   },
+   {
+    "role": "Hospital Accountant"
    }
   ],
   "sequence_id": 0.0,
@@ -14478,7 +14376,7 @@
  {
   "app": null,
   "charts": [],
-  "content": "[{\"id\":\"hdr1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Daily Operations</b></span>\",\"col\":12}},{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Emergency Drug Register\",\"col\":4}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Opening Balance\",\"col\":4}},{\"id\":\"sc4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rooms\",\"col\":4}},{\"id\":\"sc5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rooms type\",\"col\":4}},{\"id\":\"sc6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Healthcare Practitioner\",\"col\":4}},{\"id\":\"sc7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Patient Address Master\",\"col\":4}},{\"id\":\"sc8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Vital Signs\",\"col\":4}}]",
+  "content": "[{\"id\": \"hdr1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Daily Operations</b></span>\", \"col\": 12}}, {\"id\": \"sc1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Emergency Drug Register\", \"col\": 4}}, {\"id\": \"sc3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Opening Balance\", \"col\": 4}}, {\"id\": \"sc4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Rooms\", \"col\": 4}}, {\"id\": \"sc5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Rooms type\", \"col\": 4}}, {\"id\": \"sc6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Healthcare Practitioner\", \"col\": 4}}, {\"id\": \"sc7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Patient Address Master\", \"col\": 4}}, {\"id\": \"sc8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Vital Signs\", \"col\": 4}}, {\"id\": \"283e1303b9\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"OP IP Visits\", \"col\": 4}}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
@@ -14491,16 +14389,51 @@
   "label": "Daily Operations",
   "link_to": null,
   "link_type": null,
-  "links": [],
-  "modified": "2026-12-26 10:47:31.059867",
+  "links": [
+   {
+    "dependencies": null,
+    "description": null,
+    "hidden": 0,
+    "icon": null,
+    "is_query_report": 1,
+    "label": "OP IP Visits",
+    "link_count": 0,
+    "link_to": "OP IP Visits",
+    "link_type": "Report",
+    "onboard": 0,
+    "only_for": null,
+    "report_ref_doctype": null,
+    "type": "Link"
+   }
+  ],
+  "modified": "2026-12-28 15:47:10.466773",
   "module": null,
   "name": "Daily Operations",
   "number_cards": [],
-  "parent_page": null,
+  "parent_page": "Healthcare",
   "public": 1,
   "quick_lists": [],
   "restrict_to_domain": null,
-  "roles": [],
+  "roles": [
+   {
+    "role": "Administrator"
+   },
+   {
+    "role": "System Manager"
+   },
+   {
+    "role": "Super Admin"
+   },
+   {
+    "role": "Nursing Staff"
+   },
+   {
+    "role": "Nursing Staff Test"
+   },
+   {
+    "role": "pharmacist"
+   }
+  ],
   "sequence_id": 0.0,
   "shortcuts": [
    {
@@ -14599,6 +14532,20 @@
     "restrict_to_domain": null,
     "stats_filter": null,
     "type": "DocType",
+    "url": null
+   },
+   {
+    "color": "Blue",
+    "doc_view": "",
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "OP IP Visits",
+    "link_to": "OP IP Visits",
+    "report_ref_doctype": "Patient Encounter",
+    "restrict_to_domain": null,
+    "stats_filter": null,
+    "type": "Report",
     "url": null
    }
   ],

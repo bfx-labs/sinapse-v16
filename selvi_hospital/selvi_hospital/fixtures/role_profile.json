@@ -385,5 +385,23 @@
     "role": "Doctor Workspace Access"
    }
   ]
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Role Profile",
+  "modified": "2026-12-28 15:43:31.613061",
+  "name": "Hospital Accountant",
+  "role_profile": "Hospital Accountant",
+  "roles": [
+   {
+    "role": "Hospital Accountant"
+   },
+   {
+    "role": "Accounts User"
+   },
+   {
+    "role": "Accounts Manager"
+   }
+  ]
  }
 ]

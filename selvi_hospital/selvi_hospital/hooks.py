@@ -62,7 +62,9 @@ page_js = {"print": "public/js/auto_sales_invoice_print_format.js"}
 
 # include js in doctype views
 # doctype_js = {"doctype" : "public/js/doctype.js"}
-# doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
+doctype_list_js = {
+    "Purchase Invoice": "public/js/purchase_invoice_list.js",
+}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -539,7 +541,7 @@ elif "selvi_hospital.purchase_receipt.set_item_dosage_form_from_group" not in _b
 
 doctype_js["Medicine Return"] = "public/js/medicine_return.js"
 
-app_include_css = "/assets/selvi_hospital/css/batch_dropdown.css"
+app_include_css = ["/assets/selvi_hospital/css/batch_dropdown.css", "/assets/selvi_hospital/css/workspace_fix.css"]
 
 
 override_doctype_class = {

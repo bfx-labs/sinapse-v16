@@ -163,7 +163,16 @@ class MedicineReturn(Document):
             return
 
         stock_entry = frappe.new_doc("Stock Entry")
+        if stock_entry.meta.has_field("custom_note"):
+            stock_entry.custom_note = f"Medicine Return: {self.name}"
+        if stock_entry.meta.has_field("custom_note_reason"):
+            stock_entry.custom_note_reason = "Customer Return"
+        if stock_entry.meta.has_field("custom_other_note"):
+            stock_entry.custom_other_note = f"Medicine Return: {self.name}"
+        if stock_entry.meta.has_field("custom_note"):
+            stock_entry.custom_note = f"Medicine Return: {self.name}"
         stock_entry.stock_entry_type = "Material Receipt"
+        stock_entry.is_return = 1
         stock_entry.company = self.company
         stock_entry.posting_date = self.return_date
         stock_entry.set_posting_time = 1

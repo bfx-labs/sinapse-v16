@@ -847,8 +847,7 @@ def validate_purchase_receipt_mrp(doc, method=None):
 def calculate_purchase_receipt_gst(doc, method=None):
     from frappe.utils import flt
 
-    if not doc.taxes_and_charges:
-        doc.taxes_and_charges = "Purchase GST - CGST & SGST - SH"
+    # Default GST template disabled — leave blank when GST is empty/0
 
     total_cgst = 0.0
     total_sgst = 0.0

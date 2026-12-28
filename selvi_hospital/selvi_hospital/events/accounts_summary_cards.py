@@ -91,7 +91,18 @@ def get_accounts_dashboard_stats(from_date=None, to_date=None):
 
     net_profit = round(total_income - total_expense, 2)
 
+    
+    _pr_filters = {"docstatus": 1, "outstanding_amount": [">", 0]}
+    if from_date and to_date:
+        _pr_filters["posting_date"] = ["between", [from_date, to_date]]
+    elif from_date:
+        _pr_filters["posting_date"] = [">=", from_date]
+    elif to_date:
+        _pr_filters["posting_date"] = ["<=", to_date]
+    _pending_rows = frappe.get_all("Sales Invoice", filters=_pr_filters, fields=["outstanding_amount"])
+    pending_receivable = sum(float(r.outstanding_amount or 0) for r in _pending_rows)
     return {
+        "pending_receivable": pending_receivable,
         "total_income": round(total_income, 2),
         "outgoing_bills": round(outgoing_bills, 2),
         "total_expense": round(total_expense, 2),
