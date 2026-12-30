@@ -868,8 +868,16 @@ def calculate_purchase_receipt_gst(doc, method=None):
             if hasattr(item, "custom_sgst"):
                 item.custom_sgst = s_rate
 
-        total_cgst += flt(amt * c_rate / 100.0, 2)
-        total_sgst += flt(amt * s_rate / 100.0, 2)
+        disc_factor = 1.0
+        if getattr(doc, "apply_discount_on", "Grand Total") == "Net Total":
+            total_before = flt(getattr(doc, "total", 0))
+            if flt(getattr(doc, "additional_discount_percentage", 0)) > 0:
+                disc_factor = 1.0 - (flt(doc.additional_discount_percentage) / 100.0)
+            elif flt(getattr(doc, "discount_amount", 0)) > 0 and total_before > 0:
+                disc_factor = max(0.0, 1.0 - (flt(doc.discount_amount) / total_before))
+        taxable_amt = flt(amt * disc_factor, 2)
+        total_cgst += flt(taxable_amt * c_rate / 100.0, 2)
+        total_sgst += flt(taxable_amt * s_rate / 100.0, 2)
 
     total_cgst = flt(total_cgst, 2)
     total_sgst = flt(total_sgst, 2)
