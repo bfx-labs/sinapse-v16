@@ -29,8 +29,24 @@ frappe.ui.form.on("Patient Encounter", {
 
         const wrapper = field.$wrapper.empty();
 
+        // Add button directly inside the Vital Signs tab
+        const btnBar = $('<div class="mb-3"></div>').appendTo(wrapper);
+        $('<button class="btn btn-sm btn-primary">+ Add Vital Signs</button>')
+            .appendTo(btnBar)
+            .on("click", function () {
+                if (!frm.doc.patient) {
+                    frappe.msgprint(__("Please select a Patient first."));
+                    return;
+                }
+                frappe.new_doc("Vital Signs", {
+                    patient: frm.doc.patient,
+                    encounter: frm.doc.name,
+                    appointment: frm.doc.appointment || undefined
+                });
+            });
+
         if (!frm.doc.appointment) {
-            wrapper.text("No Patient Appointment linked.");
+            $('<div class="text-muted">No Patient Appointment linked.</div>').appendTo(wrapper);
             return;
         }
 
@@ -65,7 +81,7 @@ frappe.ui.form.on("Patient Encounter", {
             }
 
             if (!records.length) {
-                wrapper.text("No Vital Signs record found.");
+                $('<div class="text-muted">No Vital Signs record found.</div>').appendTo(wrapper);
                 return;
             }
 
@@ -80,7 +96,7 @@ frappe.ui.form.on("Patient Encounter", {
             const doc = response.message;
 
             if (!doc) {
-                wrapper.text("Vital Signs document could not be loaded.");
+                $('<div class="text-muted">Vital Signs document could not be loaded.</div>').appendTo(wrapper);
                 return;
             }
 

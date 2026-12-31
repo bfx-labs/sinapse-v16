@@ -853,5 +853,24 @@
   "reference_doctype": null,
   "script": "\nkey = frappe.form_dict.get(\"key\")\nkeys_raw = frappe.form_dict.get(\"keys\")\nval = int(frappe.form_dict.get(\"val\") or 0)\n\nuser = frappe.session.user\nroles = frappe.get_all(\"Has Role\", filters={\"parent\": user, \"parenttype\": \"User\"}, pluck=\"role\")\nis_admin = (user == \"Administrator\") or (\"Super Admin\" in roles) or (\"superadmin\" in user.lower())\n\nkeys = []\nif keys_raw:\n    try:\n        keys = json.loads(keys_raw) or []\n    except Exception:\n        keys = []\nelif key:\n    keys = [key]\n\nif not is_admin and keys:\n    today = frappe.utils.now_datetime()\n    today_ym = f\"{today.year}-{today.month:02d}\"\n    today_d = str(today.day)\n    allowed_keys = []\n    for k in keys:\n        parts = str(k).split(\"|\")\n        # Expected format: YYYY-MM|item_name|day\n        if len(parts) == 3 and parts[0] == today_ym and parts[2] == today_d:\n            allowed_keys.append(k)\n    if len(allowed_keys) != len(keys):\n        frappe.throw(\"You can only check or uncheck today's date.\")\n    keys = allowed_keys\n\ndoc = frappe.get_doc(\"Emergency Drug Register\")\nraw = doc.ticks_json or \"{}\"\ntry:\n    ticks = json.loads(raw) or {}\nexcept Exception:\n    ticks = {}\n\nentry = None\nif keys:\n    if val:\n        entry = {\n            \"by\": user,\n            \"at\": frappe.utils.now()[:16],\n        }\n        for k in keys:\n            ticks[k] = entry\n    else:\n        for k in keys:\n            ticks.pop(k, None)\n    doc.ticks_json = json.dumps(ticks)\n    doc.save(ignore_permissions=True)\n    frappe.db.commit()\n\nfrappe.response[\"message\"] = {\"ok\": True, \"entry\": entry, \"keys\": keys}\n",
   "script_type": "API"
+ },
+ {
+  "allow_guest": 0,
+  "api_method": null,
+  "cron_format": null,
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Server Script",
+  "doctype_event": "Before Save",
+  "enable_rate_limit": 0,
+  "event_frequency": "All",
+  "modified": "2026-12-31 11:32:01.337607",
+  "module": null,
+  "name": "Purchase Receipt - Server Calc Totals",
+  "rate_limit_count": 5,
+  "rate_limit_seconds": 86400,
+  "reference_doctype": "Purchase Receipt",
+  "script": "\nbefore_total = 0.0\nafter_total = 0.0\n\nfor row in doc.items or []:\n    qty = flt(row.qty)\n    rate = flt(row.rate)\n    disc = flt(row.discount_percentage)\n    gst_rate = flt(row.get(\"custom_gst_rate\"))\n    orig_rate = flt(row.price_list_rate)\n\n    if row.is_free_item:\n        row.price_list_rate = 0\n        row.discount_percentage = 0\n        row.discount_amount = 0\n        row.rate = 0\n        row.amount = 0\n        row.custom_amount_before_discount = 0\n        row.custom_total_with_gst = 0\n        if row.get(\"custom_cgst\") is not None:\n            row.custom_cgst = 0\n        if row.get(\"custom_sgst\") is not None:\n            row.custom_sgst = 0\n        continue\n\n    if orig_rate == 0 and rate > 0:\n        orig_rate = (rate / (1 - disc / 100.0)) if (0 < disc < 100) else rate\n\n    row_before = flt(qty * orig_rate, 2)\n    row_after = flt(row.amount or (qty * rate), 2)\n    row_with_gst = flt(row_after * (1 + gst_rate / 100.0), 2)\n\n    row.custom_amount_before_discount = row_before\n    row.custom_total_with_gst = row_with_gst\n\n    before_total += row_before\n    after_total += row_after\n\ndoc.custom_total_before_discount = flt(before_total, 2)\ndoc.custom_item_discount_amount = flt(max(0.0, before_total - after_total), 2)\n",
+  "script_type": "DocType Event"
  }
 ]
