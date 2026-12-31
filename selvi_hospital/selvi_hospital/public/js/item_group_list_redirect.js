@@ -1,6 +1,7 @@
 function redirect_item_group_to_list() {
     const path = (window.location.pathname || "").toLowerCase();
-    const route = frappe.get_route ? frappe.get_route() : [];
+    const route = (frappe.get_route && frappe.get_route()) || [];
+    if (!route.length) return;
 
     // Do not redirect if already on list, report, or a specific document form
     if (
