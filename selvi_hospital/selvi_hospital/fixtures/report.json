@@ -1576,16 +1576,7 @@
   "doctype_to_sync": [],
   "filters": [
    {
-    "default": "1",
-    "fieldname": "today_only",
-    "fieldtype": "Check",
-    "label": "Today Only",
-    "mandatory": 0,
-    "options": null,
-    "wildcard_filter": 0
-   },
-   {
-    "default": "1900-01-01",
+    "default": null,
     "fieldname": "from_date",
     "fieldtype": "Date",
     "label": "From Date",
@@ -1594,7 +1585,7 @@
     "wildcard_filter": 0
    },
    {
-    "default": "2099-12-31",
+    "default": null,
     "fieldname": "to_date",
     "fieldtype": "Date",
     "label": "To Date",
@@ -1604,14 +1595,14 @@
    }
   ],
   "is_standard": "No",
-  "javascript": null,
+  "javascript": "frappe.query_reports[\"Daily Item Stock Summary\"] = {\n    filters: [\n        {\n            fieldname: \"from_date\",\n            label: __(\"From Date\"),\n            fieldtype: \"Date\",\n            default: frappe.datetime.get_today(),\n            reqd: 1\n        },\n        {\n            fieldname: \"to_date\",\n            label: __(\"To Date\"),\n            fieldtype: \"Date\",\n            default: frappe.datetime.get_today(),\n            reqd: 1\n        }\n    ],\n    onload: function(report) {\n        report.page.add_inner_button(__(\"Today\"), function() {\n            const today = frappe.datetime.get_today();\n            report.set_filter_value(\"from_date\", today);\n            report.set_filter_value(\"to_date\", today);\n            report.refresh();\n        });\n    }\n};",
   "json": null,
   "letter_head": null,
   "modified": "2026-12-31 12:42:45.905937",
   "module": "Selvi Hospital Custom App",
   "name": "Daily Item Stock Summary",
   "prepared_report": 0,
-  "query": "SELECT sle.posting_date AS \"Date:Date:110\",\nsle.item_code AS \"Item:Link/Item:180\",\ni.item_name AS \"Item Name:Data:200\",\nsle.warehouse AS \"Warehouse:Link/Warehouse:140\",\nCOALESCE(sbe.batch_no, sle.batch_no, '') AS \"Batch No:Link/Batch:140\",\nSUM(CASE WHEN sle.voucher_type IN ('Sales Invoice','POS Invoice','Delivery Note') THEN ABS(COALESCE(sbe.qty, sle.actual_qty)) ELSE 0 END) AS \"Sold Qty:Float:110\",\nSUM(CASE WHEN sle.voucher_type = 'Stock Entry' THEN ABS(COALESCE(sbe.qty, sle.actual_qty)) ELSE 0 END) AS \"Discard/SE Qty:Float:120\",\nSUM(CASE WHEN sle.voucher_type NOT IN ('Sales Invoice','POS Invoice','Delivery Note','Stock Entry') THEN ABS(COALESCE(sbe.qty, sle.actual_qty)) ELSE 0 END) AS \"Other Out Qty:Float:110\",\nSUM(ABS(COALESCE(sbe.qty, sle.actual_qty))) AS \"Total Out Qty:Float:120\",\nMAX(b.custom_mrp) AS \"MRP:Currency:100\"\nFROM `tabStock Ledger Entry` sle\nLEFT JOIN `tabSerial and Batch Entry` sbe ON sbe.parent=sle.serial_and_batch_bundle AND sbe.docstatus=1\nLEFT JOIN `tabItem` i ON i.name=sle.item_code\nLEFT JOIN `tabBatch` b ON b.name=COALESCE(sbe.batch_no, sle.batch_no)\nWHERE sle.docstatus<2 AND sle.is_cancelled=0 AND COALESCE(sbe.qty, sle.actual_qty)<0\nAND (\n  (IFNULL(%(today_only)s, 0) = 1 AND sle.posting_date = CURDATE())\n  OR (\n    IFNULL(%(today_only)s, 0) = 0\n    AND sle.posting_date BETWEEN %(from_date)s AND %(to_date)s\n  )\n)\nGROUP BY sle.posting_date, sle.item_code, i.item_name, sle.warehouse, COALESCE(sbe.batch_no, sle.batch_no, '')\nORDER BY sle.posting_date DESC, sle.item_code ASC, `Batch No:Link/Batch:140` ASC",
+  "query": "SELECT sle.posting_date AS \"Date:Date:110\",\nsle.item_code AS \"Item:Link/Item:180\",\ni.item_name AS \"Item Name:Data:200\",\nsle.warehouse AS \"Warehouse:Link/Warehouse:140\",\nCOALESCE(sbe.batch_no, sle.batch_no, '') AS \"Batch No:Link/Batch:140\",\nSUM(CASE WHEN sle.voucher_type IN ('Sales Invoice','POS Invoice','Delivery Note') THEN ABS(COALESCE(sbe.qty, sle.actual_qty)) ELSE 0 END) AS \"Sold Qty:Float:110\",\nSUM(CASE WHEN sle.voucher_type = 'Stock Entry' THEN ABS(COALESCE(sbe.qty, sle.actual_qty)) ELSE 0 END) AS \"Discard/SE Qty:Float:120\",\nSUM(CASE WHEN sle.voucher_type NOT IN ('Sales Invoice','POS Invoice','Delivery Note','Stock Entry') THEN ABS(COALESCE(sbe.qty, sle.actual_qty)) ELSE 0 END) AS \"Other Out Qty:Float:110\",\nSUM(ABS(COALESCE(sbe.qty, sle.actual_qty))) AS \"Total Out Qty:Float:120\",\nMAX(b.custom_mrp) AS \"MRP:Currency:100\"\nFROM `tabStock Ledger Entry` sle\nLEFT JOIN `tabSerial and Batch Entry` sbe ON sbe.parent=sle.serial_and_batch_bundle AND sbe.docstatus=1\nLEFT JOIN `tabItem` i ON i.name=sle.item_code\nLEFT JOIN `tabBatch` b ON b.name=COALESCE(sbe.batch_no, sle.batch_no)\nWHERE sle.docstatus<2 AND sle.is_cancelled=0 AND COALESCE(sbe.qty, sle.actual_qty)<0\nAND sle.posting_date BETWEEN %(from_date)s AND %(to_date)s\nGROUP BY sle.posting_date, sle.item_code, i.item_name, sle.warehouse, COALESCE(sbe.batch_no, sle.batch_no, '')\nORDER BY sle.posting_date DESC, sle.item_code ASC, `Batch No:Link/Batch:140` ASC",
   "ref_doctype": "Stock Ledger Entry",
   "reference_report": null,
   "report_name": "Daily Item Stock Summary",
