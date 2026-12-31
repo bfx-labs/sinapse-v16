@@ -1107,3 +1107,14 @@ if "app_include_js" in globals():
         app_include_js = [app_include_js, "/assets/selvi_hospital/js/item_group_list_redirect.js"]
 else:
     app_include_js = ["/assets/selvi_hospital/js/item_group_list_redirect.js"]
+
+# Global Title Case normalization for name and address fields
+_norm_wildcard = doc_events.setdefault("*", {})
+_norm_handler = "selvi_hospital.utils.normalize.normalize_doc_names"
+_norm_existing = _norm_wildcard.get("before_save")
+if not _norm_existing:
+    _norm_wildcard["before_save"] = _norm_handler
+elif isinstance(_norm_existing, list) and _norm_handler not in _norm_existing:
+    _norm_existing.append(_norm_handler)
+elif isinstance(_norm_existing, str) and _norm_existing != _norm_handler:
+    _norm_wildcard["before_save"] = [_norm_existing, _norm_handler]
