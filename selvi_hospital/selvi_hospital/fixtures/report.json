@@ -1598,7 +1598,7 @@
   "javascript": null,
   "json": null,
   "letter_head": null,
-  "modified": "2026-12-31 09:53:23.423548",
+  "modified": "2026-12-31 12:42:45.905937",
   "module": "Selvi Hospital Custom App",
   "name": "Daily Item Stock Summary",
   "prepared_report": 0,
@@ -1617,6 +1617,9 @@
    },
    {
     "role": "System Manager"
+   },
+   {
+    "role": "All"
    }
   ],
   "snapshot_report": 0,
