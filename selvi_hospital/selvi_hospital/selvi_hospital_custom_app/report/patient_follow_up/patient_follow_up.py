@@ -71,7 +71,7 @@ def execute(filters=None):
         counts[f_status] += 1
 
         selected_status = filters.get("follow_up_status")
-        if selected_status and f_status != selected_status:
+        if selected_status and selected_status != "All" and f_status != selected_status:
             continue
 
         interval_str = f"{r.days} {r.intervals}" if r.days and r.intervals else ""

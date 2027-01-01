@@ -3,7 +3,7 @@ frappe.query_reports["Patient Follow-up"] = {
         { fieldname: "patient", label: __("Patient"), fieldtype: "Link", options: "Patient" },
         { fieldname: "from_date", label: __("From Date"), fieldtype: "Date", default: frappe.datetime.get_today() },
         { fieldname: "to_date", label: __("To Date"), fieldtype: "Date", default: frappe.datetime.get_today() },
-        { fieldname: "follow_up_status", label: __("Follow-up Status"), fieldtype: "Select", options: "\nUpcoming\nDue Today\nOverdue\nVisited" }
+        { fieldname: "follow_up_status", label: __("Follow-up Status"), fieldtype: "Select", options: "All\nUpcoming\nDue Today\nOverdue\nVisited", default: "All" }
     ],
     formatter(value, row, column, data, default_formatter) {
         value = default_formatter(value, row, column, data);
@@ -18,7 +18,7 @@ frappe.query_reports["Patient Follow-up"] = {
             const color = isVisited ? "green" : "orange";
             const isLocked = data.next_visit_date && data.next_visit_date < frappe.datetime.get_today();
             if (isLocked) {
-                return `<span class="indicator-pill ${color}" title="${__("Previous day locked")}">${value} 🔒</span>`;
+                return `<span class="indicator-pill ${color}" title="${__("Previous day locked")}">${value}</span>`;
             }
             return `<span class="indicator-pill ${color} sinapse-visit-toggle"
                 data-review-id="${frappe.utils.escape_html(data.review_id)}"
