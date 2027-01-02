@@ -14,6 +14,8 @@ ALLOWED_REPORTS_FOR_STAFF = {
     "patient registration",
     "patient follow-up",
     "patient visit entry",
+    "pharmacy patient discount report",
+    "pharmacy sales report",
 }
 
 EXPLICITLY_HIDDEN_REPORTS = {
@@ -23,12 +25,14 @@ EXPLICITLY_HIDDEN_REPORTS = {
     "bill-wise gst slab report",
     "consolidated sales summary",
     "doctor wise service breakup report",
+    "expiry and stock adjustment report",
     "gst sales summary",
     "incorrect serial and batch bundle",
     "medication item wise sales",
     "monthly gst report",
     "monthly sales report",
     "negative batch report",
+    "pharmacy purchase report",
     "radiology test report",
     "sales seperation report",
     "serial and batch summary",

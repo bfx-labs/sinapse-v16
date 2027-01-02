@@ -295,7 +295,8 @@ fixtures = [
                     "Practitioner",
                     "Hospital Accounting",
                     "Hospital Admin",
-                    "Daily Operations"
+                    "Daily Operations",
+                    "Reports"
                 ]
             ]
         ]
